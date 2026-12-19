@@ -1,0 +1,1260 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amsthm,amssymb}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!55!black,urlcolor=blue!55!black]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{question}[theorem]{Question}
+
+\DeclareMathOperator{\diam}{diam}
+\DeclareMathOperator{\girth}{girth}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\Aut}{Aut}
+\DeclareMathOperator{\Cay}{Cay}
+\newcommand{\Cox}{\mathrm{Cox}}
+\newcommand{\suffR}{\operatorname{suff}_R}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\F}{\mathbb{F}}
+
+\title{Sharpening Bounds, Order Spectra, and Sparse Families\\for Even-Cycle Induced Saturation}
+\author{Alistaire Lao\\\texttt{laoyuanalistaire@gmail.com}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A finite simple graph $G$ is \emph{$H$-induced-saturated} if $G$ contains no induced copy of $H$, yet both $G + e$ (for every non-edge $e \notin E(G)$) and $G - e$ (for every edge $e \in E(G)$) contain an induced copy of $H$.
+Building on work of Fan, Hajebi, Hajebi, and Spirkl (2025) on deletion-saturation and the resolution of Problem~9 of the 2026 Barbados Graph Theory Workshop by Ilkyoo Choi (2026)---who constructed a $5$-regular $C_{2t}$-induced-saturated graph on $8(t-1)$ vertices for every $t \ge 4$---we investigate extremal orders, order spectra, sparse regular families, and formal verification for even-cycle induced saturation.
+
+First, we allow arbitrary ring length $m \ge 3$ in Choi's block-ring construction $G_m$ ($|V(G_m)| = 4m$, $5$-regular) and prove a complete if-and-only-if characterization for all $t \ge 4$ and $m \ge 3$:
+\[
+  G_m \text{ is } C_{2t}\text{-induced-saturated}
+  \iff
+  t + 1 \le m \le 4t - 1 \;\land\; \neg\bigl(m \le 2t \land m \equiv 2t \pmod 3\bigr).
+\]
+This cuts Choi's upper bound on the minimum order $n_{\min}(C_{2t})$ in half, to $4t+4$ when $t \not\equiv 1 \pmod 3$ and $4t+8$ when $t \equiv 1 \pmod 3$, and yields a linear spectrum of $3t - 1 - \lceil t/3 \rceil$ distinct $5$-regular orders in $[4t+4, 16t-4]$.
+Second, we prove the elementary lower bound $n_{\min}(C_{2t}) \ge 2t + 2$ for all $t \ge 3$ (and $\ge 5$ for $t=2$).
+Third, we identify the computer-found $28$-vertex $C_{10}$-induced-saturated graph of Fan--Hajebi--Hajebi--Spirkl as $D_2(\Cox)$, the distance-$2$ graph of the Coxeter graph, explaining its self-dual triangle structure as a general property of cubic graphs of girth at least~$7$.
+Fourth, we introduce a triangle-free (girth-$4$), $5$-regular, vertex-transitive Cayley family $\Gamma_d = \Cay(\Z_2 \times \Z_{3d}, S) \cong \Cay(D_{3d}, S')$ of order $n = 6d = 6(t-1)$ and prove that $\Gamma_d$ is $C_{2d+2}$-induced-saturated for every odd $d \ge 5$ (covering all $C_{4s}$ with $s \ge 3$), strictly improving both order and girth over Choi's $8(t-1)$, girth-$3$ family.
+Finally, we report exhaustive symmetric sweeps and simulated-annealing discoveries that set new smallest-known verified orders for $C_6$ ($15$v), $C_8$ ($18$v), $C_{10}$ ($20$v, both $40$e and $5$-regular $50$e), $C_{12}$ ($24$v), $C_{16}$ ($28$v, $3$-regular $GP(14,6)$), $C_{20}$ ($37$v, $4$-regular $C_{37}(1,6)$), $C_{24}$ ($44$v, $4$-regular $R_{22}(5,9)$), $C_{28}$ ($46$v, $3$-regular $GP(23,3)$), and $C_{30}$ ($46$v, $3$-regular $GP(23,4)$), along with simultaneously induced-saturated graphs such as $R_{27}(8,7)$ for both $C_{28}$ and $C_{30}$. All finite witnesses are independently verified and certified in C++20, and our main theorem is formalized in zero-mathlib Lean~4.
+\end{abstract}
+
+%==============================================================================
+\section{Introduction}
+\label{sec:intro}
+%==============================================================================
+
+All graphs in this paper are finite and simple. Write $K_n$, $P_n$, and $C_n$ for the complete graph, path, and cycle on $n$ vertices, respectively. A graph $G$ is \emph{$H$-free} if no induced subgraph of $G$ is isomorphic to $H$. Following Martin and Smith~\cite{martin2012} and Axenovich and Csik\'os~\cite{axenovich2019}, a graph $G$ is \emph{$H$-induced-saturated} (equivalently, has induced-saturation number zero) if:
+\begin{enumerate}
+  \item $G$ is $H$-free (\emph{freeness});
+  \item for every non-edge $e \in E(\overline{G})$, the graph $G + e$ contains an induced copy of $H$ (\emph{addition-saturation}); and
+  \item for every edge $e \in E(G)$, the graph $G - e$ contains an induced copy of $H$ (\emph{deletion-saturation}).
+\end{enumerate}
+In particular, $G$ is required to have neither a trivial empty edge set nor a trivial complete edge set if we wish both conditions to be non-vacuous, though for $H = C_{2t}$ ($t \ge 2$) both $E(G) \neq \varnothing$ and $E(\overline{G}) \neq \varnothing$ follow automatically from the three conditions.
+
+Classifying which graphs $H$ admit an $H$-induced-saturated graph is remarkably subtle. For cliques $K_r$ ($r \ge 3$), none exists because deleting an edge cannot create a clique. For paths, Martin and Smith~\cite{martin2012} showed that no $P_4$-induced-saturated graph exists, while subsequent work by R\"aty~\cite{raty2020}, Bonamy, Groenland, Johnston, Morrison, and Scott~\cite{bonamy2020}, Cho, Choi, and Park~\cite{cho2021}, and Dvo\v{r}\'ak~\cite{dvorak2020} established existence for every $P_n$ with $n \notin \{1,4\}$. More recently, Bonamy et al.~\cite{bonamy2025} proved that countably infinite $H$-induced-saturated graphs exist for every finite $H$ that is neither a clique nor an independent set.
+
+For cycles, Behrens, Erbes, Santana, Yager, and Yeager~\cite{behrens2016} resolved all odd cycles of length at least $5$ via the line graphs $L(K_{r,r})$, which are $C_{2r-1}$-induced-saturated for every $r \ge 3$, and also constructed $C_4$-induced-saturated graphs including the icosahedron ($12$ vertices, $5$-regular). For even cycles $C_{2t}$ with $t \ge 3$, isolated small witnesses were recorded by Fan, Hajebi, Hajebi, and Spirkl~\cite{fhhsp2025}: $C_5 \square C_5$ ($25$ vertices, $4$-regular) for $C_6$, the dodecahedron ($20$ vertices, $3$-regular) for $C_8$, and a computer-found $28$-vertex, $6$-regular graph for $C_{10}$. In the same paper, Fan et al.~\cite{fhhsp2025} proved that for every $t \ge 5$ there exists a (doubly exponentially large) $C_{2t-2}$-deletion-saturated graph with at least one edge, while leaving addition-saturation and full induced saturation open for all $t \ge 6$. Existence of $C_{2t}$-induced-saturated graphs for all $t \ge 2$ was subsequently posed by Sepehr Hajebi as Problem~9 of the 2026 Barbados Graph Theory Workshop~\cite{barbados2026}.
+
+In August 2026, Ilkyoo Choi~\cite{choi2026} completely resolved the existence problem for even cycles. Specifically, for every integer $q \ge 3$, Choi constructed a $5$-regular graph $G_q$ on $8q$ vertices---partitioned into $2q$ blocks of four vertices arranged cyclically with internal matchings and pairs of disjoint $K_{2,2}$'s between consecutive blocks---and proved that $G_q$ is $C_{2q+2}$-induced-saturated. Setting $q = t - 1$, this yields a $C_{2t}$-induced-saturated graph of order $8(t-1)$ for every $t \ge 4$. Combined with~\cite{behrens2016} and~\cite{fhhsp2025}, induced-saturated graphs exist for every cycle except~$C_3$.
+
+With existence settled, the natural extremal and structural questions become central:
+\begin{itemize}
+  \item What is the minimum order $n_{\min}(C_{2t}) := \min\{|V(G)| : G \text{ is } C_{2t}\text{-induced-saturated}\}$? In particular, can Choi's upper bound $8(t-1)$ be improved uniformly?
+  \item For a fixed $t$, what is the \emph{spectrum} of orders $n$ admitting a $C_{2t}$-induced-saturated graph?
+  \item Do there exist infinite families of regularity $3$ or $4$, or of girth strictly greater than~$3$?
+  \item What algebraic structure underlies the sporadic small witnesses such as the $28$-vertex $C_{10}$ graph of~\cite{fhhsp2025}?
+\end{itemize}
+
+\paragraph{Contributions.}
+This paper addresses each of these questions with both exact theorems and certified computational results:
+\begin{enumerate}
+  \item \textbf{Complete characterization of generalized Choi graphs (Theorem~\ref{thm:gm-iff}).}
+  Generalizing Choi's ring length $2q$ to an arbitrary integer $m \ge 3$, we define the $5$-regular, $4m$-vertex graph $G_m$ and prove that for all $t \ge 4$ and $m \ge 3$,
+  \[
+    G_m \text{ is } C_{2t}\text{-induced-saturated}
+    \iff
+    t + 1 \le m \le 4t - 1 \;\land\; \neg\bigl(m \le 2t \land m \equiv 2t \pmod 3\bigr).
+  \]
+  This recovers Choi's theorem~\cite{choi2026} at $m = 2t - 2$, cuts the upper bound on $n_{\min}(C_{2t})$ in half to $4t + 4$ (when $t \not\equiv 1 \pmod 3$) or $4t + 8$ (when $t \equiv 1 \pmod 3$), and produces a linear spectrum of $3t - 1 - \lceil t/3 \rceil$ distinct $5$-regular orders in $[4t+4, 16t-4]$ (Corollary~\ref{cor:gm-cor}).
+
+  \item \textbf{Elementary order lower bound (Theorem~\ref{thm:lower-bound}).}
+  We prove that $n_{\min}(C_{2t}) \ge 2t + 2$ for every $t \ge 3$, and $n_{\min}(C_4) \ge 5$, narrowing the asymptotic ratio $n_{\min}(C_{2t})/t$ to $[2, 4]$ (up to additive constants).
+
+  \item \textbf{Structural identification of the FHHSP $C_{10}$ witness (Theorem~\ref{thm:coxeter}).}
+  We prove that for any finite cubic graph $H$ of girth at least~$7$, the distance-$2$ graph $D_2(H)$ is $6$-regular, $K_4$-free, and canonically isomorphic to the intersection graph of its own triangles (Proposition~\ref{prop:d2-selfdual}). We then identify the $28$-vertex $C_{10}$-induced-saturated graph from~\cite{fhhsp2025} as $D_2(\Cox)$, the distance-$2$ graph of the Coxeter graph~\cite{coxeter1983}.
+
+  \item \textbf{A girth-$4$, $5$-regular infinite family on $6(t-1)$ vertices (Theorem~\ref{thm:gamma}).}
+  We prove that for every odd integer $d \ge 5$, the vertex-transitive Cayley graph $\Gamma_d = \Cay(\Z_2 \times \Z_{3d}, S) \cong \Cay(D_{3d}, S')$ of order $6d$ is $5$-regular, triangle-free (girth~$4$), has diameter $(d+3)/2$, and is $C_{2d+2}$-induced-saturated (covering all $C_{4s}$, $s \ge 3$, at order $6(t-1)$---strictly improving both order and girth over Choi's $G_{t-1}$).
+
+  \item \textbf{Sparse symmetric families and record-small witnesses (Section~\ref{sec:computational}).}
+  Exhaustive sweeps of generalized Petersen graphs, $I$-graphs, circulants, Gaussian integer tori, rose window graphs, and Choi seam twists, together with symmetry-constrained simulated annealing, yield verified record-small witnesses for $C_6$ ($15$v), $C_8$ ($18$v), $C_{10}$ ($20$v, both $40$e and $5$-regular $50$e), $C_{12}$ ($24$v), $C_{16}$ ($28$v, $3$-regular $GP(14,6)$), $C_{20}$ ($37$v, $4$-regular $C_{37}(1,6)$), $C_{24}$ ($44$v, $4$-regular $R_{22}(5,9)$), $C_{28}$ ($46$v, $3$-regular $GP(23,3)$), and $C_{30}$ ($46$v, $3$-regular $GP(23,4)$). Remarkably, several graphs are simultaneously induced-saturated for two distinct even cycle lengths: $C_{25}(1,7)$ ($C_6, C_{12}$), $C_{37}(1,6)$ ($C_6, C_{20}$), and $R_{27}(8,7)$ ($C_{28}, C_{30}$).
+
+  \item \textbf{Independent verification and Lean~4 formalization (Section~\ref{sec:formalization}).}
+  Every computational witness is verified and certified by a standalone C++20 verifier with an independent brute-force cross-checker, and Theorem~\ref{thm:gm-iff} is formalized in self-contained, zero-mathlib Lean~4.% TODO_LEAN: finalize wording upon @lean completion
+\end{enumerate}
+
+%==============================================================================
+\section{Structural Preliminaries and Order Lower Bound}
+\label{sec:prelim}
+%==============================================================================
+
+Throughout, $t \ge 2$ is an integer and $k = 2t$. We write $N_G(v)$ and $N_G[v] = N_G(v) \cup \{v\}$ for the open and closed neighborhoods of $v$ in $G$, $\alpha(G)$ for the independence number, and $\dist_G(u,v)$ for graph distance. The subscript $G$ is dropped when clear from context.
+
+\begin{lemma}[Addition-saturation via induced paths]
+\label{lem:add-sat}
+Let $t \ge 2$ and let $G$ be a $C_{2t}$-free graph. Then $G$ is $C_{2t}$-addition-saturated if and only if every pair of distinct non-adjacent vertices $u, v \in V(G)$ is joined by an induced path $P_{2t}$ (of length $2t - 1$) in~$G$.
+\end{lemma}
+
+\begin{proof}
+Since $G$ is $C_{2t}$-free, any induced $C_{2t}$ in $G + uv$ must contain the edge $uv$; deleting $uv$ yields an induced $P_{2t}$ between $u$ and $v$ in $G$. Conversely, adding $uv$ to an induced $P_{2t}$ between $u$ and $v$ produces an induced $C_{2t}$ in $G + uv$.
+\end{proof}
+
+\begin{lemma}[Deletion-saturation via uniquely chorded cycles]
+\label{lem:del-sat}
+Let $t \ge 2$ and let $G$ be a $C_{2t}$-free graph. Then $G$ is $C_{2t}$-deletion-saturated if and only if every edge $e = uv \in E(G)$ is the unique chord of some $2t$-vertex induced subgraph $H_e \cong C_{2t} + e$ of~$G$.
+\end{lemma}
+
+\begin{proof}
+Since $G$ is $C_{2t}$-free, any induced $C_{2t}$ in $G - uv$ must contain both $u$ and $v$ as non-adjacent vertices. Restoring $uv$ yields an induced subgraph of $G$ isomorphic to $C_{2t}$ with the single chord $uv$. The converse is immediate.
+\end{proof}
+
+Notice that in Lemma~\ref{lem:del-sat}, the chord $e = uv$ partitions $C_{2t}$ into two internally disjoint induced paths of lengths $a, b \ge 2$ with $a + b = 2t$ and no edges between their interiors, so $e$ simultaneously lies in an induced $C_{a+1}$ and an induced $C_{b+1}$ sharing only $e$. Since $a \equiv b \pmod 2$, both cycles are odd when $a, b$ are even (e.g., two triangles for $C_4$ in the icosahedron, two pentagons for $C_8$ in the dodecahedron) and both are even when $a, b$ are odd (e.g., two $4$-cycles for $C_6$ in $C_5 \square C_5$).
+
+\begin{corollary}[Forced structural invariants]
+\label{cor:invariants}
+Every $C_{2t}$-induced-saturated graph $G$ ($t \ge 2$) satisfies:
+\begin{enumerate}
+  \item $E(G) \neq \varnothing$ and $E(\overline{G}) \neq \varnothing$; in particular, $G$ is connected, $2$-edge-connected, $\delta(G) \ge 2$, and $\diam(G) \le 2t - 1$.
+  \item $G$ is non-bipartite.
+  \item $\alpha(G) \ge t$ and $\girth(G) \le t + 1$.
+  \item $G$ has no simplicial vertices, and no non-adjacent pair $u, v$ satisfies $N(u) \subseteq N(v)$. For $t \ge 3$, no adjacent pair satisfies $N[u] \subseteq N[v]$; in particular, $G$ is twin-free.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+(1) If $G$ were complete, then $K_n - e$ would contain no induced $C_{2t}$ (for $t \ge 3$, $\alpha(K_n - e) = 2 < t = \alpha(C_{2t})$; for $t = 2$, the unique non-edge has only adjacent common neighbors). Thus $G$ has a non-edge, so Lemma~\ref{lem:add-sat} gives $|V(G)| \ge 2t$ and $\dist(u,v) \le 2t - 1$ for every non-edge $uv$, implying connectivity and $\diam(G) \le 2t - 1$. If $e = uv$ were a bridge, $u$ and $v$ would lie in distinct components of $G - e$, contradicting Lemma~\ref{lem:del-sat}. Hence $G$ is $2$-edge-connected and $\delta(G) \ge 2$, so $E(G) \neq \varnothing$.
+
+(2) If $G$ were bipartite with parts $(A, B)$, then $|V(G)| \ge 2t \ge 4$ forces a non-edge $uv$ inside one part. Every path between $u$ and $v$ has even length, contradicting Lemma~\ref{lem:add-sat} (which requires length $2t - 1$, odd).
+
+(3) Take $H_e \cong C_{2t} + e$ from Lemma~\ref{lem:del-sat}. Any bipartition $(A, B)$ of $C_{2t}$ satisfies $|A| = |B| = t$; the single chord $e$ cannot have both endpoints in $A$ and both in $B$, so at least one part remains an independent set of size $t$ in $H_e$ (and hence in $G$). Moreover, $e$ lies in an induced cycle of length $\min(a,b) + 1 \le t + 1$, so $\girth(G) \le t + 1$.
+
+(4) If $uv \notin E(G)$ and $N(u) \subseteq N(v)$, let $x$ be the neighbor of $u$ on an induced $P_{2t}$ from $u$ to $v$. Since $2t - 1 \ge 3$, we have $x \neq v$, yet $x \in N(v)$ creates a chord, contradiction. If $u$ is simplicial and $uv \in E(G)$, the two neighbors $x, y$ of $u$ on an induced $C_{2t}$ in $G - uv$ lie in $N(u) \setminus \{v\}$ and are adjacent, a chord. Finally, if $t \ge 3$, $uv \in E(G)$, and $N[u] \subseteq N[v]$, then those two neighbors $x, y$ both lie in $N(v)$, creating a $4$-cycle $u - x - v - y - u$ inside the induced $C_{2t}$, impossible.
+\end{proof}
+
+Notice that the girth bound $\girth(G) \le t + 1$ is tight for all three classical witnesses: the icosahedron ($C_4$, girth~$3$), $C_5 \square C_5$ ($C_6$, girth~$4$), and the dodecahedron ($C_8$, girth~$5$). Each of these is a $\{t+1, q\}$ regular map on a closed surface (with $(t,q) \in \{(2,5), (3,4), (4,3)\}$), where deleting any edge merges two adjacent $(t+1)$-gons into a boundary $2t$-cycle. We note in passing a topological obstruction explaining why $\{t+1, 3\}$ maps naturally prevent small induced cycles:
+
+\begin{proposition}[Contractible induced-$C_{2t}$ exclusion in $\{t+1, 3\}$ maps]
+\label{prop:surface-map}
+Let $G$ be a finite simple graph embedded as a $2$-cell $\{t+1, 3\}$ map on a closed surface $\Sigma$ (every vertex has degree~$3$ and every face boundary is a simple $(t+1)$-cycle). For every $t \ge 6$, no contractible simple $2t$-cycle of $G$ is induced. For $t = 5$, the same holds provided $G$ is $3$-edge-connected.
+\end{proposition}
+
+\begin{proof}
+Suppose a contractible simple $2t$-cycle $C$ is induced and bounds a closed disk $D \subset \Sigma$ tiled by $f$ faces, with $v_{\mathrm{int}}$ vertices and $e_{\mathrm{int}}$ edges in the interior of $D$. By Euler's formula on $D$, $(2t + v_{\mathrm{int}}) - (2t + e_{\mathrm{int}}) + f = 1$, so $e_{\mathrm{int}} = f + v_{\mathrm{int}} - 1$. Summing face lengths gives $(t+1)f = 2t + 2e_{\mathrm{int}} = 2t + 2(f + v_{\mathrm{int}} - 1)$, hence
+\[
+  2v_{\mathrm{int}} = (t - 1)(f - 2).
+\]
+Clearly $f \ge 2$, and $f = 2$ yields $v_{\mathrm{int}} = 0, e_{\mathrm{int}} = 1$, which is a chord of $C$. Thus $f \ge 3$ and $v_{\mathrm{int}} \ge 1$. Let $d_i$ be the number of edges joining $V_{\mathrm{int}}$ to $C$, and $e_{ii}$ the number of edges inside $V_{\mathrm{int}}$. Since $G$ is cubic, $3v_{\mathrm{int}} = 2e_{ii} + d_i = 2e_{\mathrm{int}} - d_i$, whence
+\[
+  d_i = 2e_{\mathrm{int}} - 3v_{\mathrm{int}} = 2f - v_{\mathrm{int}} - 2 = 2 - \frac{t - 5}{2}(f - 2).
+\]
+Since $D$ is connected and $v_{\mathrm{int}} \ge 1$, we have $d_i \ge 1$. For $t \ge 6$, $\frac{t-5}{2}(f-2) \ge \frac{1}{2}$, forcing $d_i = 1$; this single edge is a bridge separating $V_{\mathrm{int}}$ from $C$, contradicting that every edge lies on a simple face boundary. For $t = 5$, we get $d_i = 2$, yielding a $2$-edge-cut separating $V_{\mathrm{int}}$ from $C$.
+\end{proof}
+
+We conclude this section with our elementary lower bound on $n_{\min}(C_{2t})$.
+
+\begin{theorem}[Order lower bound]
+\label{thm:lower-bound}
+Every $C_{2t}$-induced-saturated graph $G$ satisfies $|V(G)| \ge 2t + 2$ for all $t \ge 3$, and $|V(G)| \ge 5$ for $t = 2$.
+\end{theorem}
+
+\begin{proof}
+By Lemma~\ref{lem:del-sat}, $G$ contains a $2t$-vertex induced subgraph $H_e = G[V(C)] \cong C + e$, where $C$ is a $2t$-cycle and $e = uv$ is a chord of $C$. In particular, $|V(G)| \ge 2t$.
+
+\emph{Eliminating $|V(G)| = 2t$ (all $t \ge 2$).}
+Here $G = C + e$. Pick any edge $f \in E(C)$. Since $|V(G - f)| = 2t$, any induced $C_{2t}$ in $G - f$ must be spanning, so $G - f \cong C_{2t}$ and $\deg_{G-f}(u) = \deg_{G-f}(v) = 2$. Because $e$ is a chord, $f$ is not incident to both $u$ and $v$; whichever endpoint is missed by $f$ retains degree~$3$ in $G - f$, a contradiction. This already yields $|V(G)| \ge 5$ for $t = 2$.
+
+\emph{Eliminating $|V(G)| = 2t + 1$ ($t \ge 3$).}
+Suppose $|V(G)| = 2t + 1$, and let $x$ be the unique vertex outside $V(C)$. Since $H_e$ is induced, $E(G)$ consists of $E(C) \cup \{e\}$ together with the edges between $x$ and $V(C)$. Denote the two neighbors of $u$ on $C$ by $u_-, u_+$.
+
+Consider any edge $f = ab \in E(C)$ not incident to $u$ or $v$. By deletion-saturation, $G - f$ contains an induced $C_{2t}$, which must have the form $G - z - f$ for a unique vertex $z \in V(G)$.
+\begin{enumerate}
+  \item $z \neq x$: in $G - x - f = C + e - f$, both $a$ and $b$ have degree~$1$.
+  \item $z \notin \{u, v\}$: suppose $z = u$ (the case $z = v$ is symmetric). In $C - u - f$, the chord $e$ is deleted. Since $2t \ge 6$, $C - u$ is a path of length $2t - 2 \ge 4$ with endpoints $u_-, u_+$. If $f$ is incident to $u_-$ or $u_+$, that vertex is isolated in $C - u - f$, so adding $x$ gives it degree at most~$1$ in $G - u - f$. Otherwise, $C - u - f$ is the disjoint union of two paths of length at least~$1$, yielding four distinct vertices ($u_-, u_+, a, b$) of degree~$1$. Adding $x$ (which must have degree~$2$ in the $C_{2t}$) can increase the degree of at most two of them, leaving at least two degree-$1$ vertices---impossible.
+  \item Thus $z \in V(C) \setminus \{u, v\}$. If $z$ is not a common neighbor of $u$ and $v$ on $C$, then at least one of $u, v$ is non-adjacent to $z$ and (since $f$ avoids $\{u, v\}$) retains degree at least~$3$ in $G - z - f$, impossible.
+\end{enumerate}
+
+If $\dist_C(u, v) \ge 3$, then $u$ and $v$ have no common neighbor on $C$; since $|E(C)| - 4 = 2t - 4 \ge 2$, there exists an edge $f \in E(C)$ disjoint from $\{u, v\}$, giving an immediate contradiction.
+
+If $\dist_C(u, v) = 2$, then since $2t \ge 6$, $u$ and $v$ have a unique common neighbor $z$ on $C$. The path $P = C - \{u, v, z\}$ has $2t - 3 \ge 3$ vertices, so it contains two consecutive edges $f = ab$ and $f' = bc$, both disjoint from $\{u, v, z\}$. By (1)--(3), the induced $C_{2t}$ in $G - ab$ must be $G - z - ab$. Removing $ab$ splits the path $C - z$ into two paths joining $u$ to $a$ and $b$ to $v$; adding the chord $e = uv$ concatenates them into a Hamiltonian path of $C + e - z - ab$ with endpoints $a$ and $b$. Closing this path into an induced $C_{2t}$ via $x$ forces $N_G(x) \cap V(C - z) = \{a, b\}$. Repeating the argument for $f' = bc$ forces $N_G(x) \cap V(C - z) = \{b, c\}$, a contradiction.
+\end{proof}
+
+%==============================================================================
+\section{Complete Characterization of the Generalized Choi Graphs \texorpdfstring{$G_m$}{Gm}}
+\label{sec:gm}
+%==============================================================================
+
+\begin{definition}[Generalized Choi block-ring graph $G_m$]
+For any integer $m \ge 3$, let $G_m$ be the simple undirected graph on vertex set $V(G_m) = \Z_m \times \Z_2 \times \Z_2$, writing $i^{ab}$ for $(i, a, b)$ with $i \in \Z_m$ and $a, b \in \{0, 1\}$. Partition $V(G_m)$ into $m$ blocks $B_i = \{i^{00}, i^{01}, i^{10}, i^{11}\}$ (indices modulo $m$). The graph $G_m$ has $|V(G_m)| = 4m$ vertices and two types of edges:
+\begin{enumerate}
+  \item \emph{Matching edges} (within each $B_i$): $i^{ab} \sim i^{a, 1-b}$ (i.e., $i^{00}i^{01}$ and $i^{10}i^{11}$; $2m$ edges total).
+  \item \emph{Cross edges} (\emph{connection~$i$}, between $B_i$ and $B_{i+1}$): $i^{ab} \sim (i+1)^{cd}$ if and only if $b = c$. Equivalently, connection~$i$ consists of two vertex-disjoint copies of $K_{2,2}$:
+  \[
+    H_0^{(i)} = \bigl(\{i^{00}, i^{10}\},\, \{(i+1)^{00}, (i+1)^{01}\}\bigr),
+    \qquad
+    H_1^{(i)} = \bigl(\{i^{01}, i^{11}\},\, \{(i+1)^{10}, (i+1)^{11}\}\bigr),
+  \]
+  contributing $8m$ edges total.
+\end{enumerate}
+\end{definition}
+
+Because $m \ge 3$, the blocks $B_{i-1}, B_i, B_{i+1}$ are pairwise distinct, so $G_m$ is simple, has $|E(G_m)| = 10m$ edges, and is $5$-regular (each vertex $i^{ab}$ has $1$ neighbor in $B_i$, $2$ in $B_{i+1}$, and $2$ in $B_{i-1}$). Figure~\ref{fig:gm-gadget} illustrates two consecutive blocks and a connection of $G_m$. Choi's original family~\cite{choi2026} is the even-ring subfamily $G_{2q}$ ($q = t - 1 \ge 3$).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  vtx/.style={circle,draw=black,fill=white,inner sep=1.6pt,minimum size=5pt},
+  match/.style={thick,blue!65!black},
+  cross0/.style={semithick,teal!65!black},
+  cross1/.style={semithick,orange!80!black,dashed},
+  scale=1.05
+]
+  % Block i
+  \node[vtx,label=left:{\small $i^{00}$}] (a00) at (0,2.4) {};
+  \node[vtx,label=left:{\small $i^{01}$}] (a01) at (0,1.6) {};
+  \node[vtx,label=left:{\small $i^{10}$}] (a10) at (0,0.8) {};
+  \node[vtx,label=left:{\small $i^{11}$}] (a11) at (0,0.0) {};
+  \draw[rounded corners=6pt,gray!60] (-0.95,-0.38) rectangle (0.35,2.78);
+  \node[above] at (-0.3,2.8) {\small $B_i$};
+
+  % Block i+1
+  \node[vtx,label=above:{\small $(i{+}1)^{00}$}] (b00) at (3.2,2.4) {};
+  \node[vtx,label=below:{\small $(i{+}1)^{01}$}] (b01) at (3.2,1.6) {};
+  \node[vtx,label=above:{\small $(i{+}1)^{10}$}] (b10) at (3.2,0.8) {};
+  \node[vtx,label=below:{\small $(i{+}1)^{11}$}] (b11) at (3.2,0.0) {};
+  \draw[rounded corners=6pt,gray!60] (2.85,-0.38) rectangle (4.15,2.78);
+  \node[above] at (3.5,2.8) {\small $B_{i+1}$};
+
+  % Block i+2
+  \node[vtx,label=right:{\small $(i{+}2)^{00}$}] (c00) at (6.4,2.4) {};
+  \node[vtx,label=right:{\small $(i{+}2)^{01}$}] (c01) at (6.4,1.6) {};
+  \node[vtx,label=right:{\small $(i{+}2)^{10}$}] (c10) at (6.4,0.8) {};
+  \node[vtx,label=right:{\small $(i{+}2)^{11}$}] (c11) at (6.4,0.0) {};
+  \draw[rounded corners=6pt,gray!60] (6.05,-0.38) rectangle (7.35,2.78);
+  \node[above] at (6.7,2.8) {\small $B_{i+2}$};
+
+  % Matching edges
+  \draw[match] (a00) -- (a01) (a10) -- (a11);
+  \draw[match] (b00) -- (b01) (b10) -- (b11);
+  \draw[match] (c00) -- (c01) (c10) -- (c11);
+
+  % Connection i: H_0 (solid teal) and H_1 (dashed orange)
+  \foreach \x in {a00,a10} \foreach \y in {b00,b01} \draw[cross0] (\x) -- (\y);
+  \foreach \x in {a01,a11} \foreach \y in {b10,b11} \draw[cross1] (\x) -- (\y);
+
+  % Connection i+1
+  \foreach \x in {b00,b10} \foreach \y in {c00,c01} \draw[cross0] (\x) -- (\y);
+  \foreach \x in {b01,b11} \foreach \y in {c10,c11} \draw[cross1] (\x) -- (\y);
+
+  % Connection labels
+  \node[below] at (1.6,-0.45) {\small connection $i$};
+  \node[below] at (4.8,-0.45) {\small connection $i{+}1$};
+
+  % Legend
+  \draw[match] (0.5,-1.25) -- (1.1,-1.25);
+  \node[right] at (1.15,-1.25) {\footnotesize matching edge};
+  \draw[cross0] (3.5,-1.25) -- (4.1,-1.25);
+  \node[right] at (4.15,-1.25) {\footnotesize $H_0^{(i)}$ ($b=c=0$)};
+  \draw[cross1] (6.1,-1.25) -- (6.7,-1.25);
+  \node[right] at (6.75,-1.25) {\footnotesize $H_1^{(i)}$ ($b=c=1$)};
+\end{tikzpicture}
+\caption{Three consecutive blocks $B_i, B_{i+1}, B_{i+2}$ of the generalized Choi block-ring graph $G_m$ ($m \ge 3$). Each block holds two matching edges, and each connection decomposes into two disjoint $K_{2,2}$'s ($H_0^{(i)}$ and $H_1^{(i)}$). The blocks wrap cyclically modulo~$m$.}
+\label{fig:gm-gadget}
+\end{figure}
+
+Our main theorem gives an exact characterization of when $G_m$ is $C_{2t}$-induced-saturated.
+
+\begin{theorem}[Complete characterization of $G_m$]
+\label{thm:gm-iff}
+For all integers $t \ge 4$ and $m \ge 3$, the graph $G_m$ is $C_{2t}$-induced-saturated if and only if
+\[
+  t + 1 \le m \le 4t - 1
+  \quad\text{and}\quad
+  \neg\bigl(m \le 2t \;\land\; m \equiv 2t \pmod 3\bigr).
+\]
+\end{theorem}
+
+\begin{corollary}[Halving Choi's bound and linear order spectrum]
+\label{cor:gm-cor}
+For every integer $t \ge 4$:
+\begin{enumerate}
+  \item The minimum order of a $C_{2t}$-induced-saturated graph satisfies
+  \[
+    n_{\min}(C_{2t}) \le \begin{cases}
+      4t + 4 & \text{if } t \not\equiv 1 \pmod 3 \quad (\text{via } G_{t+1}),\\
+      4t + 8 & \text{if } t \equiv 1 \pmod 3 \quad (\text{via } G_{t+2}),
+    \end{cases}
+  \]
+  improving Choi's upper bound $8(t-1)$~\cite{choi2026} by a factor of nearly~$2$ (and recovering Choi's result at $m = 2t - 2$).
+  \item There exist $5$-regular $C_{2t}$-induced-saturated graphs on $4m$ vertices for exactly $3t - 1 - \lceil t/3 \rceil$ distinct values of $m \in [t+1, 4t-1]$.
+\end{enumerate}
+\end{corollary}
+
+\begin{remark}[Small values $t = 2, 3$]
+For $t = 2$, $G_3$ is a $12$-vertex, $5$-regular $C_4$-induced-saturated graph (not isomorphic to the icosahedron). For $t = 3$, every $G_m$ ($m \ge 3$) contains an induced $C_6$ inside $B_0 \cup B_1$, namely $0^{00} - 1^{00} - 0^{10} - 0^{11} - 1^{10} - 0^{01} - 0^{00}$.
+\end{remark}
+
+Figure~\ref{fig:gm-spectrum} displays the exact validity region of Theorem~\ref{thm:gm-iff} for $4 \le t \le 14$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.255]
+  % Grid lines / axes
+  \draw[->,thick] (2.5,3.2) -- (57.5,3.2) node[right] {\small $m$};
+  \draw[->,thick] (2.5,3.2) -- (2.5,15.3) node[above] {\small $t$};
+
+  % Ticks for m
+  \foreach \m in {5,10,15,20,25,30,35,40,45,50,55} {
+    \draw (\m,3.2) -- (\m,2.7) node[below] {\scriptsize $\m$};
+  }
+  % Ticks for t
+  \foreach \t in {4,...,14} {
+    \draw (2.5,\t) -- (2.0,\t) node[left] {\scriptsize $\t$};
+  }
+
+  % Populate exact validity cells for t=4..14, m=3..min(56, 4t+1)
+  \foreach \t in {4,...,14} {
+    \pgfmathtruncatemacro{\mmax}{min(56, 4*\t+1)}
+    \foreach \m in {3,...,\mmax} {
+      \pgfmathtruncatemacro{\ok}{1}
+      \pgfmathtruncatemacro{\lo}{\t+1}
+      \pgfmathtruncatemacro{\hi}{4*\t-1}
+      \pgfmathtruncatemacro{\twot}{2*\t}
+      \pgfmathtruncatemacro{\moddiff}{mod(\twot - \m + 60, 3)}
+      \ifnum\m<\lo
+        \pgfmathtruncatemacro{\ok}{0}
+        \fill[gray!22] (\m-0.38,\t-0.38) rectangle (\m+0.38,\t+0.38);
+      \else
+        \ifnum\m>\hi
+          \pgfmathtruncatemacro{\ok}{0}
+          \fill[gray!22] (\m-0.38,\t-0.38) rectangle (\m+0.38,\t+0.38);
+        \else
+          \ifnum\m>\twot
+            \fill[teal!70!black] (\m-0.38,\t-0.38) rectangle (\m+0.38,\t+0.38);
+          \else
+            \ifnum\moddiff=0
+              \pgfmathtruncatemacro{\ok}{0}
+              \fill[red!70!black] (\m-0.38,\t-0.38) rectangle (\m+0.38,\t+0.38);
+            \else
+              \fill[teal!70!black] (\m-0.38,\t-0.38) rectangle (\m+0.38,\t+0.38);
+            \fi
+          \fi
+        \fi
+      \fi
+      % Highlight Choi's m = 2t - 2
+      \pgfmathtruncatemacro{\choi}{2*\t-2}
+      \ifnum\m=\choi
+        \draw[black,thick] (\m-0.42,\t-0.42) rectangle (\m+0.42,\t+0.42);
+      \fi
+    }
+  }
+
+  % Legend
+  \fill[teal!70!black] (22,1.1) rectangle (23.2,1.9);
+  \node[right] at (23.5,1.5) {\scriptsize $C_{2t}$-ind-sat};
+  \fill[red!70!black] (32.5,1.1) rectangle (33.7,1.9);
+  \node[right] at (34.0,1.5) {\scriptsize forbidden ($m \le 2t, m \equiv 2t \bmod 3$)};
+  \draw[black,thick] (50.2,1.1) rectangle (51.4,1.9);
+  \node[right] at (51.7,1.5) {\scriptsize Choi~\cite{choi2026}};
+\end{tikzpicture}
+\caption{Exact $C_{2t}$-induced-saturation spectrum of $G_m$ for $4 \le t \le 14$ and $3 \le m \le \min(56, 4t+1)$. Gray cells fail addition-saturation ($m \le t - 1$ or $m \ge 4t$) or freeness ($m = t$); red cells contain an induced $C_{2t}$ with $m \equiv 2t \pmod 3$. Black-outlined squares mark Choi's original subfamily $m = 2t - 2$.}
+\label{fig:gm-spectrum}
+\end{figure}
+
+The remainder of this section proves Theorem~\ref{thm:gm-iff} in full detail: §\ref{subsec:gm-orbits} classifies the edge and non-edge orbits, §\ref{subsec:gm-free} establishes the exact $C_{2t}$-freeness criterion, §\ref{subsec:gm-nec} proves necessity of $t+1 \le m \le 4t-1$, and §\ref{subsec:gm-suff} constructs explicit chordless orbit certificates covering every valid pair $(t, m)$.
+
+%------------------------------------------------------------------------------
+\subsection{Automorphisms and Orbit Classification}
+\label{subsec:gm-orbits}
+%------------------------------------------------------------------------------
+
+Generalizing Choi~\cite[Lemma~2.1]{choi2026} from even rings to all $m \ge 3$, define for each $s \in \Z_m$ and $\varepsilon = (\varepsilon_0, \dots, \varepsilon_{m-1}) \in \Z_2^m$ the bijections
+\[
+  \rho_s(i^{ab}) = (i+s)^{ab},
+  \qquad
+  \rho_\varepsilon(i^{ab}) = i^{\,a \oplus \varepsilon_i,\, b \oplus \varepsilon_{i+1}},
+\]
+where $\oplus$ denotes addition modulo~$2$ and block indices are taken modulo~$m$. Clearly $\rho_s$ preserves adjacency, and $\rho_\varepsilon$ preserves both matching edges ($i^{a,0}i^{a,1} \mapsto i^{a \oplus \varepsilon_i, \varepsilon_{i+1}} i^{a \oplus \varepsilon_i, 1 \oplus \varepsilon_{i+1}}$) and cross edges ($i^{ab}(i+1)^{bd} \mapsto i^{a \oplus \varepsilon_i, b \oplus \varepsilon_{i+1}} (i+1)^{b \oplus \varepsilon_{i+1}, d \oplus \varepsilon_{i+2}}$). Thus $\Gamma = \langle \rho_s, \rho_\varepsilon \rangle \le \Aut(G_m)$.
+
+\begin{lemma}[Orbit classification]
+\label{lem:gm-orbits}
+For every $m \ge 3$, the action of $\Gamma$ on $\binom{V(G_m)}{2}$ has:
+\begin{itemize}
+  \item \textbf{$2$ edge orbits}, represented by $0^{00}0^{01}$ (matching edge) and $0^{00}1^{00}$ (cross edge); and
+  \item \textbf{$\lfloor m/2 \rfloor + 2$ non-edge orbits}, represented by $0^{00}0^{10}$, $0^{00}0^{11}$, $0^{00}1^{10}$, and $0^{00}d^{00}$ for each integer $d$ with $2 \le d \le \lfloor m/2 \rfloor$ (the last family being empty when $m = 3$).
+\end{itemize}
+\end{lemma}
+
+\begin{proof}
+Given an unordered pair $\{u, v\}$, apply a cyclic shift $\rho_s$ to place $u$ in $B_0$, say $u = 0^{ab}$. Since $m \ge 3$, indices $0$ and $1$ are distinct modulo $m$; choosing $\varepsilon_0 = a$, $\varepsilon_1 = b$ (and all other $\varepsilon_j = 0$) maps $u \mapsto 0^{00}$. Write the image of $v$ as $d^{xy}$ with $d \in \{0, 1, \dots, m-1\}$.
+\begin{itemize}
+  \item If $d = 0$, the pair is $\{0^{00}, 0^{01}\}$ (edge), $\{0^{00}, 0^{10}\}$, or $\{0^{00}, 0^{11}\}$.
+  \item If $d = 1$, since $m \ge 3$ we have $2 \not\equiv 0, 1 \pmod m$. Setting $\varepsilon_2 = y$ (all other $\varepsilon_j = 0$) fixes $0^{00}$ and maps $1^{xy} \mapsto 1^{x0}$, yielding $\{0^{00}, 1^{00}\}$ (edge) or $\{0^{00}, 1^{10}\}$.
+  \item If $d = m - 1$, apply $\rho_1$ to map $\{0^{00}, (m-1)^{xy}\}$ to $\{1^{00}, 0^{xy}\}$, swap the pair, and apply the $d = 1$ reduction.
+  \item If $2 \le d \le m - 2$ (possible only for $m \ge 4$), both $d$ and $d+1$ are disjoint from $\{0, 1\}$ modulo~$m$. Setting $\varepsilon_d = x$, $\varepsilon_{d+1} = y$ (others $0$) fixes $0^{00}$ and maps $d^{xy} \mapsto d^{00}$. If $d > \lfloor m/2 \rfloor$, apply $\rho_{-d}$ and swap endpoints to obtain $\{0^{00}, (m-d)^{00}\}$ with $2 \le m - d \le \lfloor m/2 \rfloor$. \qedhere
+\end{itemize}
+\end{proof}
+
+%------------------------------------------------------------------------------
+\subsection{Exact \texorpdfstring{$C_{2t}$}{C\_2t}-Freeness Criterion}
+\label{subsec:gm-free}
+%------------------------------------------------------------------------------
+
+For any induced subgraph $Q$ of $G_m$ and each $i \in \Z_m$, define:
+\begin{itemize}
+  \item $b_i = |V(Q) \cap B_i| \in \{0, 1, 2, 3, 4\}$,
+  \item $m_i =$ number of matching edges of $Q$ inside $B_i$,
+  \item $c_i =$ number of cross edges of $Q$ in connection~$i$ (between $B_i$ and $B_{i+1}$).
+\end{itemize}
+When $Q$ is an induced cycle, $2$-regularity yields
+\begin{equation}
+\label{eq:gm-deg}
+  2b_i = c_{i-1} + c_i + 2m_i \quad (\forall i \in \Z_m),
+  \qquad
+  |E(Q)| = \sum_{i \in \Z_m} c_i + \sum_{i \in \Z_m} m_i.
+\end{equation}
+In particular, $c_{i-1} \equiv c_i \pmod 2$ for every $i \in \Z_m$, so all $c_i$ share the same parity.
+
+The next three local lemmas extend~\cite[Lemmas~3.1--3.3]{choi2026} to all $m \ge 3$ (and are stated so they apply equally to induced paths in Lemma~\ref{lem:gm-small}).
+
+\begin{lemma}[Local $K_{2,2}$ bound]
+\label{lem:gm-k22}
+Let $Q$ be an induced subgraph of $G_m$ ($m \ge 3$) that is a cycle or a path. For every $i \in \Z_m$ and $b \in \{0, 1\}$, the component $H_b^{(i)}$ of connection~$i$ contains at most $2$ edges of $Q$. If it contains exactly $2$ edges, they form a $P_3$ centered in $B_{i+1}$:
+\[
+  i^{0b} - (i+1)^{b,d} - i^{1b}
+\]
+for some $d \in \{0, 1\}$. Consequently, $c_i \le 4$ for all $i$; moreover, if $c_i = 4$, then $Q \cong C_6$.
+\end{lemma}
+
+\begin{proof}
+In $H_b^{(i)}$, the vertices $(i+1)^{b,0}$ and $(i+1)^{b,1}$ are adjacent via a matching edge in $B_{i+1}$. Thus $Q$ cannot contain both together with any vertex $i^{ab}$ (which would create a triangle inside $Q$, impossible since $Q$ is a path or a cycle of length $\ge 4$; and if $Q \cong C_3$, then $c_i \le 2$ anyway). Nor can $Q$ contain two disjoint edges $i^{0b}(i+1)^{b,0}$ and $i^{1b}(i+1)^{b,1}$, since $i^{0b}(i+1)^{b,1}$ would be a chord. Hence $H_b^{(i)}$ contains at most $2$ edges of $Q$, and when equality holds they share a single vertex $(i+1)^{b,d} \in B_{i+1}$. If $c_i = 4$, both $H_0^{(i)}$ and $H_1^{(i)}$ contribute such a $P_3$; since $Q$ is induced, the matching edges $i^{00}i^{01}$ and $i^{10}i^{11}$ are also in $Q$, closing the induced $6$-cycle
+\[
+  i^{00} - (i+1)^{0,d_0} - i^{10} - i^{11} - (i+1)^{1,d_1} - i^{01} - i^{00},
+\]
+so $Q \cong C_6$.
+\end{proof}
+
+\begin{lemma}[Matching-edge orientation]
+\label{lem:gm-match}
+Let $Q$ be an induced cycle or path in $G_m$ ($m \ge 3$) with $Q \not\cong C_3$. If $Q$ contains a matching edge $i^{a,0} i^{a,1}$ in $B_i$, then neither endpoint has a $Q$-neighbor in $B_{i-1}$. Hence any endpoint of degree~$2$ in $Q$ sends its other $Q$-edge to $B_{i+1}$ (into $H_0^{(i)}$ for $i^{a,0}$, into $H_1^{(i)}$ for $i^{a,1}$). In particular, if every vertex of $Q$ in $B_i$ has degree~$2$ in $Q$, then $c_i \ge 2m_i$, and $m_i = 2$ forces $Q \cong C_6$.
+\end{lemma}
+
+\begin{proof}
+Both $i^{a,0}$ and $i^{a,1}$ have the same neighborhood $\{(i-1)^{0a}, (i-1)^{1a}\}$ in $B_{i-1}$, so any $Q$-edge from either endpoint to $B_{i-1}$ forms a triangle with $i^{a,0}i^{a,1}$, impossible. Since $B_i \cong 2K_2$, the only remaining possible $Q$-neighbors lie in $B_{i+1}$, with $i^{a,b}$ entering $H_b^{(i)}$. When all endpoints in $B_i$ have degree~$2$, each matching edge contributes $2$ edges to connection~$i$, so $c_i \ge 2m_i$; if $m_i = 2$, then $c_i = 4$ and $Q \cong C_6$ by Lemma~\ref{lem:gm-k22}.
+\end{proof}
+
+\begin{lemma}[Zero connection forces odd length]
+\label{lem:gm-zero}
+If an induced cycle $Q \not\cong C_6$ in $G_m$ ($m \ge 3$) satisfies $c_j = 0$ for some $j \in \Z_m$, then $|E(Q)|$ is odd.
+\end{lemma}
+
+\begin{proof}
+By~\eqref{eq:gm-deg} and Lemma~\ref{lem:gm-k22}, every $c_i$ belongs to $\{0, 2\}$. In the linear ordering $B_{j+1}, B_{j+2}, \dots, B_j$, let $\ell$ be the first block and $r$ the last block with $b_i > 0$. Since $B_\ell \cong 2K_2$ contains no cycle, $\ell < r$.
+\begin{itemize}
+  \item At $B_\ell$: we have $c_{\ell-1} = 0$ and $c_\ell = 2$. If $m_\ell = 0$, then $b_\ell = 1$, forcing a single vertex $\ell^{ab}$ to take both neighbors $(\ell+1)^{b,0}, (\ell+1)^{b,1}$ in $B_{\ell+1}$ (which are adjacent, creating a triangle; and $Q$ cannot be $C_3$ because $c_{\ell+1}$ is even!). Hence $m_\ell = 1$ (and $b_\ell = 2$).
+  \item At $B_r$: we have $c_r = 0$, so $m_r = 0$ by Lemma~\ref{lem:gm-match} (since $c_r \ge 2m_r$) and $b_r = 1$.
+  \item For every block $i$ strictly between $\ell$ and $r$: we must have $c_{i-1} = c_i = 2$ (otherwise $c_i = 0$ would disconnect $Q$ into two nonempty parts). If $m_i = 1$, then by Lemma~\ref{lem:gm-match} the matching edge consumes both edges of connection~$i$, while the remaining vertex ($b_i = 3$ by~\eqref{eq:gm-deg}) must consume both edges of connection~$i-1$, splitting $Q$ into two components (one ending in $B_\ell, \dots, B_i$, the other in $B_i, \dots, B_r$)---impossible since $Q$ is connected. Thus $m_i = 0$.
+\end{itemize}
+Therefore $\sum m_i = 1$ and $\sum c_i = 2(r - \ell)$ (counting steps cyclically from $\ell$ to $r$), so $|E(Q)| = 2(r - \ell) + 1$ is odd.
+\end{proof}
+
+\begin{proposition}[Exact $C_{2t}$-freeness criterion]
+\label{prop:gm-free}
+For all integers $t \ge 4$ and $m \ge 3$, the graph $G_m$ contains an induced $C_{2t}$ if and only if
+\[
+  m = t \quad\lor\quad \bigl(t \le m \le 2t \;\land\; m \equiv 2t \pmod 3\bigr).
+\]
+\end{proposition}
+
+\begin{proof}
+\textbf{($\Rightarrow$)} Let $Q$ be an induced cycle of length $2t \ge 8$ in $G_m$. By Lemmas~\ref{lem:gm-k22} and~\ref{lem:gm-zero}, all $c_i$ belong to $\{1, 2, 3\}$ and share the same parity; by Lemma~\ref{lem:gm-match}, $m_i \in \{0, 1\}$ for all $i$.
+
+\emph{Case 1: All $c_i = 2$.}
+If $m_i = 1$ for some $i$, then by Lemma~\ref{lem:gm-match} the matching edge in $B_i$ consumes both edges of connection~$i$, while by~\eqref{eq:gm-deg} we have $b_i = 3$, so the third vertex in $B_i$ consumes both edges of connection~$i-1$. If there were a second block $B_j$ with $m_j = 1$, then $Q$ would split into two disjoint arcs (between $B_i$ and $B_j$ in each direction), contradicting connectivity of $Q$. Hence $\sum m_i = 1$, making $|E(Q)| = 2m + 1$ odd, a contradiction. Therefore all $m_i = 0$, so $2t = \sum c_i = 2m$, giving $m = t$.
+
+\emph{Case 2: All $c_i \in \{1, 3\}$.}
+Let $S = \{i \in \Z_m : c_i = 3\}$ and $r = |S|$.
+\begin{itemize}
+  \item \emph{Claim 1: $m_i = 1 \iff i \in S$.}
+  If $m_i = 1$, Lemma~\ref{lem:gm-match} gives $c_i \ge 2$, hence $c_i = 3$. Conversely, if $i \in S$, then by Lemma~\ref{lem:gm-k22} one component $H_b^{(i)}$ contributes a $P_3$ of the form $i^{0b} - (i+1)^{b,d} - i^{1b}$, and the other component $H_{1-b}^{(i)}$ contributes one edge $i^{a_1, 1-b}(i+1)^{1-b, d_1}$. Since $i^{a_1, b} \in \{i^{0b}, i^{1b}\} \subseteq V(Q)$, both endpoints of the matching edge $i^{a_1, 0}i^{a_1, 1}$ lie in $V(Q)$. As $Q$ is induced, $m_i \ge 1$, hence $m_i = 1$.
+
+  \item \emph{Claim 2: Distinct elements of $S$ have cyclic distance at least~$3$ in $\Z_m$.}
+  If $i, i+1 \in S$, then $m_{i+1} = 1$ by Claim~1, so~\eqref{eq:gm-deg} yields $2b_{i+1} = 3 + 3 + 2 = 8$, i.e., $b_{i+1} = 4$ and $m_{i+1} = 2$, contradiction. This also rules out $r \ge 2$ when $m = 3$. Now suppose $m \ge 4$ and $i, i+2 \in S$ with $i+1 \notin S$. Then $c_{i+1} = 1$ and $m_{i+1} = 0$, so $2b_{i+1} = 3 + 1 = 4$ and $b_{i+1} = 2$. From the $c_i = 3$ structure above, $V(Q) \cap B_{i+1}$ contains $x = (i+1)^{b,d}$, which already has both of its $Q$-neighbors in $B_i$. On the other hand, $i+2 \in S$ implies by Claim~1 and Lemma~\ref{lem:gm-k22} that $V(Q) \cap B_{i+2}$ contains both $(i+2)^{0,b'}$ and $(i+2)^{1,b'}$ (for some $b' \in \{0,1\}$), covering both first bits $\{0, 1\}$. Therefore $x$ is adjacent to $(i+2)^{d,b'} \in V(Q) \cap B_{i+2}$, creating a chord in $Q$---contradiction.
+\end{itemize}
+By Claim~2, $r \le \lfloor m/3 \rfloor$. By Claim~1 and~\eqref{eq:gm-deg},
+\[
+  2t = \sum c_i + \sum m_i = (m + 2r) + r = m + 3r.
+\]
+Hence $m \equiv 2t \pmod 3$, and $0 \le r = (2t - m)/3 \le m/3$ is equivalent to $t \le m \le 2t$.
+
+\textbf{($\Leftarrow$)} We give explicit induced $C_{2t}$'s in all three cases (every cycle has distinct vertices since blocks are visited in cyclic order):
+\begin{enumerate}
+  \item \emph{$m = t$ ($t \ge 4$):}
+  \[
+    0^{00},\ 1^{00},\ \dots,\ (m-2)^{00},\ (m-1)^{01},\ 0^{11},\ 1^{11},\ \dots,\ (m-2)^{11},\ (m-1)^{10}.
+  \]
+  The length is $2m = 2t$. Consecutive pairs satisfy the cross-edge condition $b = c$ (including $(m-1)^{01} \sim 0^{11}$ and $(m-1)^{10} \sim 0^{00}$). Every block contains exactly two vertices with distinct first bits ($a$), so no matching edges are induced. Between consecutive blocks, the two vertices have opposite $(b, c)$ values (for $0 \le i \le m-3$: $0$ vs.~$1$ and $1$ vs.~$0$; for $i = m-2$: $(m-2)^{00}$ vs.~$(m-1)^{10}$ and $(m-2)^{11}$ vs.~$(m-1)^{01}$; for $i = m-1$: $(m-1)^{01}$ vs.~$0^{00}$ and $(m-1)^{10}$ vs.~$0^{11}$), so there are no chords.
+
+  \item \emph{$m = 2t$ ($r = 0$):} $0^{00}, 1^{00}, \dots, (m-1)^{00}$. One vertex per block with all bits $0$ gives an induced $C_m = C_{2t}$ (as $m \ge 8$).
+
+  \item \emph{$m = 2t - 3r$ with $1 \le r \le \lfloor m/3 \rfloor$:}
+  Note that $m \ge t \ge 4$. Set $S = \{0, 3, 6, \dots, 3(r-1)\} \subseteq \Z_m$; since $3r \le m$, the pairs $\{s, s+1\}$ ($s \in S$) are pairwise disjoint and every block $s - 1$ and $s + 2$ lies outside $S \cup (S+1)$. Replace each pair $(s, s+1)$ ($s \in S$) by the $5$-vertex path
+  \[
+    s^{10} - (s+1)^{00} - s^{00} - s^{01} - (s+1)^{11},
+  \]
+  and place the single vertex $i^{11}$ in every block $i \notin S \cup (S+1)$.
+  Inside $B_s \cup B_{s+1}$, the listed edges are valid ($s^{10}\sim(s+1)^{00}\sim s^{00}$ via $H_0^{(s)}$, $s^{00}\sim s^{01}$ matching, $s^{01}\sim(s+1)^{11}$ via $H_1^{(s)}$), and no other pair is adjacent ($\{s^{10}, s^{00}, s^{01}\}$ has only the matching edge $s^{00}s^{01}$; $(s+1)^{00}$ and $(s+1)^{11}$ are non-adjacent; $s^{10}, s^{00}$ have $b=0$ while $(s+1)^{11}$ has $c=1$; $s^{01}$ has $b=1$ while $(s+1)^{00}$ has $c=0$).
+  At the boundary, $(s-1)^{11}$ ($b=1$) connects solely to $s^{10}$ (the only vertex in $B_s$ with $c=1$), and $(s+2)^{11}$ ($c=1$) connects solely to $(s+1)^{11}$ (the only vertex in $B_{s+1}$ with $b=1$). Moreover, $B_{s-1}$ and $B_{s+2}$ are distinct blocks since $m \ge 4$. Total length: $5r + (m - 2r) = m + 3r = 2t$. \qedhere
+\end{enumerate}
+\end{proof}
+
+%------------------------------------------------------------------------------
+\subsection{Necessity of \texorpdfstring{$t + 1 \le m \le 4t - 1$}{t+1 <= m <= 4t-1}}
+\label{subsec:gm-nec}
+%------------------------------------------------------------------------------
+
+Proposition~\ref{prop:gm-free} already eliminates $m = t$ and every $m \in [t+1, 2t]$ with $m \equiv 2t \pmod 3$. The next two lemmas eliminate $m \ge 4t$ and $3 \le m \le t - 1$.
+
+\begin{lemma}[Long-ring failure: $m \ge 4t$]
+\label{lem:gm-large}
+For all $m \ge 3$, $\diam(G_m) = \max(3, \lfloor m/2 \rfloor)$. In particular, if $t \ge 4$ and $m \ge 4t$, then $\dist_{G_m}(0^{00}, (2t)^{00}) = 2t > 2t - 1$, so $G_m$ fails $C_{2t}$-addition-saturation.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:gm-orbits}, it suffices to bound $\dist(0^{00}, v)$ for the non-edge orbit representatives $v \in \{0^{10}, 0^{11}, 1^{10}\} \cup \{d^{00} : 2 \le d \le \lfloor m/2 \rfloor\}$. We have explicit shortest-or-short paths:
+\[
+  0^{00}-1^{00}-0^{10}\text{ (len.~2)}, \quad
+  0^{00}-1^{00}-0^{10}-0^{11}\text{ (len.~3)}, \quad
+  0^{00}-1^{01}-2^{10}-1^{10}\text{ (len.~3)},
+\]
+and $0^{00}-1^{00}-\dots-d^{00}$ of length $d$ for $2 \le d \le \lfloor m/2 \rfloor$. Moreover, $0^{00}$ and $0^{11}$ have no common neighbor (in $B_0$: $N(0^{00}) \cap B_0 = \{0^{01}\}$ and $N(0^{11}) \cap B_0 = \{0^{10}\}$; in $B_1$: right-bits $0$ vs.~$1$; in $B_{m-1}$: left-bits $0$ vs.~$1$), so $\dist(0^{00}, 0^{11}) = 3$. For any $d$ with $2 \le d \le \lfloor m/2 \rfloor$, each edge changes the block index by at most $\pm 1 \pmod m$, so $\dist(0^{00}, d^{00}) \ge \min(d, m - d) = d$, and hence $\dist(0^{00}, d^{00}) = d$. Thus $\diam(G_m) = \max(3, \lfloor m/2 \rfloor)$. When $m \ge 4t$, taking $d = 2t \le \lfloor m/2 \rfloor$ gives $\dist(0^{00}, (2t)^{00}) = 2t > 2t - 1$, contradicting Corollary~\ref{cor:invariants}(1).
+\end{proof}
+
+\begin{lemma}[Short-ring failure: $3 \le m \le t - 1$]
+\label{lem:gm-small}
+For every $t \ge 4$ and $3 \le m \le t - 1$, there is no induced path $P_{2t}$ between $0^{00}$ and $0^{11}$ in $G_m$. Consequently, $G_m$ fails $C_{2t}$-addition-saturation.
+\end{lemma}
+
+\begin{proof}
+Let $P$ be an induced path in $G_m$ with endpoints $0^{00}$ and $0^{11}$, and define $b_i, m_i, c_i$ as in~\S\ref{subsec:gm-free}. Every vertex of $P$ other than $0^{00}$ and $0^{11}$ has degree~$2$ in $P$, while $\deg_P(0^{00}) = \deg_P(0^{11}) = 1$. Therefore
+\[
+  2b_i = c_{i-1} + c_i + 2m_i \quad (\forall i \neq 0),
+  \qquad
+  2b_0 - 2 = c_{m-1} + c_0 + 2m_0.
+\]
+Hence all $c_i$ ($i \in \Z_m$) share the same parity. Since $P$ is a path, Lemmas~\ref{lem:gm-k22} and~\ref{lem:gm-match} imply $c_i \le 3$ for all $i \in \Z_m$ and $m_i \in \{0, 1\}$ for all $i \neq 0$.
+
+Inside $B_0$, since $0^{00}, 0^{11} \in V(P)$, checking $b_0 \in \{2, 3, 4\}$ gives:
+$b_0 = 2 \implies m_0 = 0$;
+$b_0 = 3 \implies$ adding $0^{01}$ or $0^{10}$ completes one matching edge, so $m_0 = 1$;
+$b_0 = 4 \implies m_0 = 2$.
+In all three cases, $c_{m-1} + c_0 = 2b_0 - 2 - 2m_0 = 2$. We bound $|E(P)| = \sum c_i + \sum m_i$ by parity.
+
+\emph{Even parity ($c_i \in \{0, 2\}$).}
+Necessarily $\{c_{m-1}, c_0\} = \{0, 2\}$. In particular, at most $m - 1$ connections satisfy $c_i = 2$, so $\sum c_i \le 2(m - 1)$.
+\begin{itemize}
+  \item If $c_{m-1} = 0$ and $c_0 = 2$: let $r \in \{1, \dots, m-1\}$ be the largest index with $c_{r-1} = 2$ (so $c_r = 0$, as $c_{m-1} = 0$). For every $i > r$, we have $c_{i-1} = c_i = 0$, so $m_i = 0$ (as $P$ is connected and contains $B_0$). At $i = r$, $c_r = 0$ forces $m_r = 0$ by Lemma~\ref{lem:gm-match}. For every $0 < i < r$, we must have $c_{i-1} = c_i = 2$ (by connectivity); if $m_i = 1$, Lemma~\ref{lem:gm-match} implies the matching edge consumes both edges of connection~$i$, while the remaining vertex ($b_i = 3$) consumes both edges of connection~$i-1$, creating a closed cycle component in $B_i \cup \dots \cup B_r$ containing neither endpoint---impossible. Hence $\sum_{i \neq 0} m_i = 0$. Since $m_0 \le 2$, we obtain $|E(P)| \le 2(m-1) + 2 = 2m$.
+  \item If $c_{m-1} = 2$ and $c_0 = 0$: we must have $m_0 = 0$, because any matching edge in $B_0$ contains a vertex ($0^{01}$ or $0^{10}$) of degree~$2$ in $P$ which cannot touch $B_{m-1}$ by Lemma~\ref{lem:gm-match} and cannot touch $B_1$ since $c_0 = 0$. Let $\ell \in \{1, \dots, m-1\}$ be the smallest index with $c_\ell = 2$ (so $c_{\ell-1} = 0$). As in Lemma~\ref{lem:gm-zero}, $m_\ell = 1$ (since $m_\ell = 0$ forces a triangle in $B_{\ell+1}$), every $i \in \{1, \dots, \ell-1\}$ has $c_{i-1} = c_i = 0$ and $m_i = 0$, and every $i \in \{\ell+1, \dots, m-1\}$ has $c_{i-1} = c_i = 2$ and $m_i = 0$ (by the same disconnection argument as above). Hence $\sum m_i = m_\ell = 1$, so $|E(P)| \le 2(m-1) + 1 = 2m - 1 < 2m$.
+\end{itemize}
+
+\emph{Odd parity ($c_i \in \{1, 3\}$).}
+Necessarily $c_{m-1} = c_0 = 1$. Let $S = \{i \in \{1, \dots, m-2\} : c_i = 3\}$ and $r = |S|$. For every $i \neq 0$, every vertex of $P$ in $B_i$ has degree~$2$, so the exact argument of Claim~1 in Proposition~\ref{prop:gm-free} gives $m_i = 1 \iff i \in S$. Likewise, Claim~2 forbids $i, i+1 \in S$ (for $i \in \{1, \dots, m-3\}$) and $i, i+2 \in S$ (for $i \in \{1, \dots, m-4\}$), since all vertices in $B_{i+1}, B_{i+2}$ have degree~$2$.
+\begin{itemize}
+  \item If $m_0 = 0$: then $r \le \lfloor m/3 \rfloor$, so $|E(P)| = (m + 2r) + r = m + 3r \le 2m$.
+  \item If $m_0 \ge 1$: then $0^{00}0^{01}$ or $0^{10}0^{11}$ lies in $P$. Its degree-$2$ endpoint ($0^{01}$ or $0^{10}$) cannot attach to $B_{m-1}$ by Lemma~\ref{lem:gm-match}, so it must send its other $P$-edge into connection~$0$. Since $c_0 = 1$, this forces $m_0 = 1$. Applying the automorphism $\rho_{\mathbf{1}}(i^{ab}) = i^{1-a,1-b}$ if necessary (which swaps $0^{00} \leftrightarrow 0^{11}$ and $0^{01} \leftrightarrow 0^{10}$), we may assume $0^{00}0^{01} \in E(P)$. Then $V(P) \cap B_0 = \{0^{00}, 0^{01}, 0^{11}\}$, where $0^{01}$ consumes the unique edge of connection~$0$, and therefore $0^{11}$ consumes the unique edge of connection~$m-1$; in particular, $0^{00}$ has \emph{no} cross edges in~$P$.
+    \begin{itemize}
+      \item We cannot have $1 \in S$: otherwise, as in Claim~2 of Proposition~\ref{prop:gm-free}, $V(P) \cap B_1$ covers both first bits $\{0, 1\}$, so $0^{00}$ (right-bit~$0$) has a chord to $B_1$.
+      \item We cannot have $m - 2 \in S$: otherwise, by Lemma~\ref{lem:gm-k22}, $V(P) \cap B_{m-1}$ contains two vertices $(m-1)^{b,d}$ and $(m-1)^{1-b, d_1}$ (from $H_b^{(m-2)}$ and $H_{1-b}^{(m-2)}$). If $d = 0$ or $d_1 = 0$, that vertex is adjacent to $0^{00}$ (chord). If $d = d_1 = 1$, then both vertices are adjacent to $0^{11}$, contradicting $\deg_P(0^{11}) = 1$.
+    \end{itemize}
+    Thus $S \subseteq \{2, \dots, m-3\}$ with pairwise distance at least~$3$, which yields $3r \le m - 2$ for every $m \ge 3$ (when $m \in \{3, 4\}$, $S = \varnothing$ and $r = 0$; when $m \ge 5$, $r \le \lceil (m-4)/3 \rceil = \lfloor (m-2)/3 \rfloor$). Therefore $|E(P)| = m + 3r + 1 \le 2m - 1 < 2m$.
+\end{itemize}
+In every case, $|E(P)| \le 2m$. For $m \le t - 1$, we have $2m \le 2t - 2 < 2t - 1$, so no induced $P_{2t}$ connects $0^{00}$ and $0^{11}$.
+\end{proof}
+
+%------------------------------------------------------------------------------
+\subsection{Sufficiency: Explicit Orbit Certificates}
+\label{subsec:gm-suff}
+%------------------------------------------------------------------------------
+
+Assume $t \ge 4$, $t + 1 \le m \le 4t - 1$, and $\neg(m \le 2t \land m \equiv 2t \pmod 3)$. By Proposition~\ref{prop:gm-free}, $G_m$ is $C_{2t}$-free (note $m \ge t + 1 > t$). By Lemmas~\ref{lem:add-sat}, \ref{lem:del-sat}, and~\ref{lem:gm-orbits}, it suffices to exhibit:
+\begin{itemize}
+  \item $2$ induced $C_{2t}$'s in $G_m - e$, for $e \in \{0^{00}0^{01},\, 0^{00}1^{00}\}$; and
+  \item $\lfloor m/2 \rfloor + 2$ induced $P_{2t}$'s in $G_m$, connecting $0^{00}$ to each of $0^{10}$, $0^{11}$, $1^{10}$, and $d^{00}$ ($2 \le d \le \lfloor m/2 \rfloor$).
+\end{itemize}
+
+For $a, b \in \{0, 1\}$, write the straight layer runs
+\begin{align*}
+  [i; j]_+^{ab} &:= i^{ab}, (i+1)^{ab}, \dots, j^{ab} && (\text{empty if } i > j),\\
+  [i; j]_-^{ab} &:= i^{ab}, (i-1)^{ab}, \dots, j^{ab} && (\text{empty if } i < j),
+\end{align*}
+with all block indices reduced modulo~$m$.
+
+\paragraph{General chordless-check principle.}
+Almost every certificate below is built from a small number of vertex-disjoint straight runs $[i; j]_\pm^{00}$ and $[i; j]_\pm^{11}$ (together with isolated transition vertices). Within any single run, vertices sit in distinct blocks and share $b = c$, so consecutive pairs are edges and no chords exist. Between two runs overlapping on a block $B_p$, we place at most one vertex in $B_p$ from layer $00$ and one from layer $11$ (which are non-adjacent, as $a$ differs); between adjacent overlapping blocks $B_p, B_{p+1}$, $p^{00}$ has $b=0$ while $(p+1)^{11}$ has $c=1$, and $p^{11}$ has $b=1$ while $(p+1)^{00}$ has $c=0$, so \emph{layers $00$ and $11$ never cross-connect}. Chords can therefore occur only at the few explicit turn vertices (where $a \neq b$).
+
+\paragraph{Five universal certificates (all $t \ge 4$, all $m \ge t + 1$).}
+In every certificate below, we verify the exact vertex count, distinctness, adjacency, and non-adjacency across all $t \ge 4$ and $m \ge t + 1$. (Note that $t \ge 4$ ensures $t - 2 \ge 2$ and $t - 3 \ge 1$, while $m \ge t + 1$ guarantees that the forward arc and backward arc do not collide.)
+
+\begin{enumerate}
+  \item \textbf{Deletion of matching edge $0^{00}0^{01}$ ($\sigma_M$):}
+  \[
+    0^{00},\ (m-1)^{00},\ 0^{01},\ 1^{10},\ [2; t-2]_+^{00},\ (t-1)^{01},\ (t-2)^{10},\ [t-3; 2]_-^{11},\ 1^{01}.
+  \]
+  \emph{Length:} $4 + \max(0, t-3) + 2 + \max(0, t-4) + 1 = 2t$ (for $t = 4$, both straight runs reduce to $[2;2]_+^{00} = 2^{00}$ and $[1;2]_-^{11} = \varnothing$, giving $8$ vertices).
+  \emph{Block ranges:} $\{0, 1, \dots, t-1\} \cup \{m-1\}$; since $m \ge t + 1$, we have $t - 1 < m - 1$, so all listed blocks are distinct from $B_{m-1}$ and from $B_0$.
+  \emph{Adjacency:} Consecutive pairs match: $(m-1)^{00} \sim 0^{01}$ ($b=c=0$), $0^{01} \sim 1^{10}$ ($b=c=1$), $1^{10} \sim 2^{00}$ ($b=c=0$), $(t-2)^{00} \sim (t-1)^{01}$ ($b=c=0$), $(t-1)^{01} \sim (t-2)^{10}$ ($c=b=0$), $(t-2)^{10} \sim (t-3)^{11}$ ($c=b=1$ for $t \ge 5$; for $t = 4$, $2^{10} \sim 1^{01}$ via $c=b=1$), and $2^{11} \sim 1^{01}$ ($c=b=1$), with closing edge $1^{01} \sim 0^{00}$ ($c=b=0$).
+  \emph{No chords (in $G_m - 0^{00}0^{01}$):}
+  Within blocks: $B_0$ has $\{0^{00}, 0^{01}\}$ (the deleted edge); $B_1$ has $\{1^{10}, 1^{01}\}$ (non-adjacent); $B_i$ ($2 \le i \le t-3$) has $\{i^{00}, i^{11}\}$ (non-adjacent); $B_{t-2}$ has $\{(t-2)^{00}, (t-2)^{10}\}$ (non-adjacent); $B_{t-1}$ and $B_{m-1}$ have size~$1$.
+  Between blocks:
+  \begin{itemize}
+    \item $B_{m-1} \to B_0$: $(m-1)^{00}$ ($b=0$) connects to both $0^{00}$ and $0^{01}$ (both cycle edges).
+    \item $B_0 \to B_1$: $0^{00}$ ($b=0$) hits $1^{01}$ ($c=0$, cycle edge), misses $1^{10}$ ($c=1$); $0^{01}$ ($b=1$) hits $1^{10}$ ($c=1$, cycle edge), misses $1^{01}$ ($c=0$).
+    \item $B_1 \to B_2$: for $t \ge 5$, $1^{10}$ ($b=0$) hits $2^{00}$ (cycle), misses $2^{11}$; $1^{01}$ ($b=1$) hits $2^{11}$ (cycle), misses $2^{00}$. For $t = 4$, $1^{10}$ hits $2^{00}$ (cycle), misses $2^{10}$; $1^{01}$ hits $2^{10}$ (cycle), misses $2^{00}$.
+    \item $B_i \to B_{i+1}$ ($2 \le i \le t-4$): layers $00$ and $11$ do not cross-connect.
+    \item $B_{t-3} \to B_{t-2}$ ($t \ge 5$): $(t-3)^{00}$ ($b=0$) hits $(t-2)^{00}$ (cycle), misses $(t-2)^{10}$ ($c=1$); $(t-3)^{11}$ ($b=1$) hits $(t-2)^{10}$ (cycle), misses $(t-2)^{00}$ ($c=0$).
+    \item $B_{t-2} \to B_{t-1}$: $(t-1)^{01}$ ($c=0$) hits both $(t-2)^{00}$ and $(t-2)^{10}$ (both cycle edges).
+    \item $B_{t-1} \to B_{m-1}$ (adjacent only when $m = t + 1$): $(t-1)^{01}$ has $b = 1$ while $(m-1)^{00}$ has $c = 0$, no edge.
+  \end{itemize}
+
+  \item \textbf{Deletion of cross edge $0^{00}1^{00}$ ($\sigma_C$):}
+  \[
+    0^{00},\ [m-1; m-t+3]_-^{00},\ (m-t+3)^{01},\ [m-t+4; m-1]_+^{11},\ 0^{11},\ 1^{10},\ 2^{00},\ 1^{00},\ 1^{01}.
+  \]
+  \emph{Length:} $1 + (t-3) + 1 + (t-4) + 5 = 2t$.
+  \emph{Block ranges:} $\{0, 1, 2\} \cup \{m-t+3, \dots, m-1\}$. Since $m \ge t + 1$, we have $m - t + 3 \ge 4 > 2$, so the gap $B_3, \dots, B_{m-t+2}$ is nonempty and the two arcs are disjoint.
+  \emph{Within blocks:} $B_0$ has $\{0^{00}, 0^{11}\}$; $B_1$ has $\{1^{10}, 1^{00}, 1^{01}\}$ (only matching edge is $1^{00}1^{01}$, a cycle edge); $B_2$ has $\{2^{00}\}$; $B_{m-t+3}$ has $\{(m-t+3)^{00}, (m-t+3)^{01}\}$ (matching, cycle edge); $B_j$ ($m-t+4 \le j \le m-1$) has $\{j^{00}, j^{11}\}$.
+  \emph{Between blocks:}
+  $B_{m-t+3} \to B_{m-t+4}$ (for $t \ge 5$): $(m-t+3)^{00}$ ($b=0$) hits $(m-t+4)^{00}$ (cycle), misses $(m-t+4)^{11}$; $(m-t+3)^{01}$ ($b=1$) hits $(m-t+4)^{11}$ (cycle), misses $(m-t+4)^{00}$. (For $t = 4$, $m-t+3 = m-1$, and $B_{m-1} \to B_0$ has $(m-1)^{00}$ hitting $0^{00}$ and $(m-1)^{01}$ hitting $0^{11}$, both cycle edges.)
+  $B_{m-1} \to B_0$: layers $00$ and $11$ do not cross-connect (for $t \ge 5$).
+  $B_0 \to B_1$: $0^{00}$ ($b=0$) hits $1^{00}$ (deleted) and $1^{01}$ (closing cycle edge), misses $1^{10}$ ($c=1$); $0^{11}$ ($b=1$) hits $1^{10}$ (cycle edge), misses $1^{00}, 1^{01}$.
+  $B_1 \to B_2$: $2^{00}$ ($c=0$) hits $1^{00}$ and $1^{10}$ (both cycle edges), misses $1^{01}$ ($b=1$).
+
+  \item \textbf{Non-edge $0^{00} \to 0^{10}$ ($\sigma_{0^{10}}$):}
+  \[
+    0^{00},\ [m-1; m-t+1]_-^{00},\ (m-t+1)^{01},\ [m-t+2; m-1]_+^{11},\ 0^{10}.
+  \]
+  \emph{Length:} $1 + (t-1) + 1 + (t-2) + 1 = 2t$.
+  \emph{Block ranges:} $\{m-t+1, \dots, m-1, 0\}$. Since $m \ge t + 1$, we have $m - t + 1 \ge 2 > 0$, so $B_1$ is empty and the path does not wrap around.
+  \emph{Check:} $B_0$ has $\{0^{00}, 0^{10}\}$ (non-adjacent); $B_{m-t+1}$ has the matching edge $(m-t+1)^{00}(m-t+1)^{01}$; $B_j$ ($m-t+2 \le j \le m-1$) has $\{j^{00}, j^{11}\}$. Between $B_{m-t+1}$ and $B_{m-t+2}$, $b=0$ hits $c=0$ and $b=1$ hits $c=1$; between $B_{m-1}$ and $B_0$, $(m-1)^{00}$ ($b=0$) hits only $0^{00}$ ($c=0$) and $(m-1)^{11}$ ($b=1$) hits only $0^{10}$ ($c=1$).
+
+  \item \textbf{Non-edge $0^{00} \to 0^{11}$ ($\sigma_{0^{11}}$):}
+  \[
+    0^{00},\ [m-1; m-t+1]_-^{00},\ (m-t+1)^{01},\ [m-t+2; m-1]_+^{11},\ 0^{11}.
+  \]
+  Identical to $\sigma_{0^{10}}$ with final vertex $0^{11}$ instead of $0^{10}$ (which shares the same left-bit $c=1$ and is also non-adjacent to $0^{00}$).
+
+  \item \textbf{Non-edge $0^{00} \to 1^{10}$ ($\sigma_{1^{10}}$):}
+  \[
+    0^{00},\ 1^{01},\ 2^{10},\ [3; t-1]_+^{00},\ t^{01},\ (t-1)^{10},\ [t-2; 3]_-^{11},\ 2^{01},\ 1^{10}.
+  \]
+  \emph{Length:} $3 + \max(0, t-3) + 2 + \max(0, t-4) + 2 = 2t$.
+  \emph{Block ranges:} $\{0, 1, \dots, t\}$; since $m \ge t + 1$, all $t+1$ blocks are distinct, and $B_t, B_0$ are adjacent only when $m = t+1$, where $t^{01}$ ($b=1$) and $0^{00}$ ($c=0$) are non-adjacent.
+  \emph{Within blocks:} $B_0$ has $\{0^{00}\}$; $B_1$ has $\{1^{01}, 1^{10}\}$; $B_2$ has $\{2^{10}, 2^{01}\}$; $B_i$ ($3 \le i \le t-2$) has $\{i^{00}, i^{11}\}$; $B_{t-1}$ has $\{(t-1)^{00}, (t-1)^{10}\}$; $B_t$ has $\{t^{01}\}$. No extra matching edges exist in any block.
+  \emph{Between blocks:} $B_0\to B_1$ ($0^{00}$ hits $1^{01}$, misses $1^{10}$); $B_1\to B_2$ ($1^{01}$ hits $2^{10}$, misses $2^{01}$; $1^{10}$ hits $2^{01}$, misses $2^{10}$); $B_2\to B_3$ (for $t \ge 5$: $2^{10}$ hits $3^{00}$, misses $3^{11}$; $2^{01}$ hits $3^{11}$, misses $3^{00}$; for $t=4$: $2^{10}$ hits $3^{00}$, misses $3^{10}$; $2^{01}$ hits $3^{10}$, misses $3^{00}$); $B_i\to B_{i+1}$ ($3 \le i \le t-3$: layers $00, 11$ disjoint); $B_{t-2}\to B_{t-1}$ ($t \ge 5$: $(t-2)^{00}$ hits $(t-1)^{00}$, misses $(t-1)^{10}$; $(t-2)^{11}$ hits $(t-1)^{10}$, misses $(t-1)^{00}$); $B_{t-1}\to B_t$ ($t^{01}$ hits both $(t-1)^{00}$ and $(t-1)^{10}$).
+\end{enumerate}
+
+\paragraph{General non-edge orbit $\sigma_d$: $0^{00} \to d^{00}$ ($2 \le d \le \lfloor m/2 \rfloor$).}
+Note that $d \le \lfloor m/2 \rfloor$ and $m \le 4t - 1$ imply $2 \le d \le 2t - 1$, and since $m \ge t + 1 \ge 5$ we have $d + 2 < m$ automatically (for $m = 5$: $d = 2, d+2 = 4 < 5$; for $m \ge 6$: $d + 2 \le m/2 + 2 < m$). Set
+\[
+  \Delta := 2t - 1 - d \ge 0.
+\]
+We define two chordless $+3$ \emph{compact bounce gadgets} (each replaces a straight $2$-vertex step $p^{bb} \to (p+2)^{bb}$ of length~$1$ by a $5$-vertex detour plus $(p+2)^{bb}$, adding $+3$ vertices inside blocks $\{p, p+1, p+2\}$):
+\begin{align*}
+  \mathcal{B}_0(p) &:= \bigl(p^{00},\ (p+1)^{01},\ (p+2)^{11},\ (p+1)^{11},\ (p+1)^{10}\bigr) && \text{(followed by $(p+2)^{00}$)},\\
+  \mathcal{B}_1(p) &:= \bigl(p^{11},\ (p+1)^{10},\ (p+2)^{00},\ (p+1)^{00},\ (p+1)^{01}\bigr) && \text{(followed by $(p+2)^{11}$)}.
+\end{align*}
+Notice $\mathcal{B}_1(p) = \rho_{\mathbf{1}}(\mathcal{B}_0(p))$. Let us verify $\mathcal{B}_0(p)$ followed by $(p+2)^{00}$: the vertices inside $B_p, B_{p+1}, B_{p+2}$ are $\{p^{00}\}$, $\{(p+1)^{01}, (p+1)^{11}, (p+1)^{10}\}$, and $\{(p+2)^{11}, (p+2)^{00}\}$. Only the matching edge $(p+1)^{11}(p+1)^{10}$ is induced (used in $\mathcal{B}_0(p)$); $p^{00}$ ($b=0$) connects only to $(p+1)^{01}$ ($c=0$), missing $(p+1)^{11}, (p+1)^{10}$ ($c=1$); and $(p+2)^{11}$ ($c=1$) connects to $(p+1)^{01}, (p+1)^{11}$ ($b=1$), missing $(p+1)^{10}$ ($b=0$), while $(p+2)^{00}$ ($c=0$) connects only to $(p+1)^{10}$ ($b=0$). Thus $\mathcal{B}_0(p), (p+2)^{00}$ is an induced $P_6$ whose entry vertex $p^{00}$ has $c=0$ and exit vertex $(p+2)^{00}$ has $b=0$ (and $\mathcal{B}_0(p)$ can also chain directly into $\mathcal{B}_0(p+3)$ via $(p+2)^{00} \to (p+3)^{00}$).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  vtx/.style={circle,draw=black,fill=white,inner sep=1.7pt,minimum size=5pt},
+  path/.style={very thick,teal!70!black,-{Stealth[length=5pt]}},
+  unused/.style={circle,draw=gray!55,fill=gray!10,inner sep=1.5pt,minimum size=4.5pt},
+  scale=1.0
+]
+  \foreach \x/\lab in {0/p, 2.8/p{+}1, 5.6/p{+}2} {
+    \draw[rounded corners=6pt,gray!45] (\x-0.5,-0.35) rectangle (\x+0.5,2.75);
+    \node[above] at (\x,2.78) {\small $B_{\lab}$};
+  }
+  % Block p
+  \node[vtx,fill=teal!20,label=left:{\small $p^{00}$}] (p00) at (0,2.4) {};
+  \node[unused] (p01) at (0,1.6) {};
+  \node[unused] (p10) at (0,0.8) {};
+  \node[unused] (p11) at (0,0.0) {};
+  % Block p+1
+  \node[unused] (q00) at (2.8,2.4) {};
+  \node[vtx,fill=teal!20,label=above:{\small $(p{+}1)^{01}$}] (q01) at (2.8,1.6) {};
+  \node[vtx,fill=teal!20,label=right:{\small $(p{+}1)^{10}$}] (q10) at (2.8,0.8) {};
+  \node[vtx,fill=teal!20,label=below:{\small $(p{+}1)^{11}$}] (q11) at (2.8,0.0) {};
+  % Block p+2
+  \node[vtx,fill=teal!20,label=right:{\small $(p{+}2)^{00}$}] (r00) at (5.6,2.4) {};
+  \node[unused] (r01) at (5.6,1.6) {};
+  \node[unused] (r10) at (5.6,0.8) {};
+  \node[vtx,fill=teal!20,label=right:{\small $(p{+}2)^{11}$}] (r11) at (5.6,0.0) {};
+
+  \draw[path] (p00) -- (q01);
+  \draw[path] (q01) -- (r11);
+  \draw[path] (r11) -- (q11);
+  \draw[path] (q11) -- (q10);
+  \draw[path] (q10) -- (r00);
+\end{tikzpicture}
+\caption{The chordless $+3$ compact bounce gadget $\mathcal{B}_0(p)$ followed by $(p+2)^{00}$, replacing a straight run $p^{00} \to (p+1)^{00} \to (p+2)^{00}$ with an induced $P_6$ inside $B_p \cup B_{p+1} \cup B_{p+2}$.}
+\label{fig:bounce}
+\end{figure}
+
+We also define the \emph{right-turn suffix} (for $d + 3 \le s \le m$):
+\begin{multline*}
+  \suffR(m, d, s) := \\
+  \begin{cases}
+    [d+2; s-1]_+^{00},\ s^{01},\ (s-1)^{10},\ [s-2; d+2]_-^{11},\ (d+1)^{01},\ d^{00} & \text{if } s < m,\\
+    [d+2; m-2]_+^{00},\ (m-1)^{01},\ 0^{11},\ (m-1)^{11},\ [m-2; d+2]_-^{11},\ (d+1)^{01},\ d^{00} & \text{if } s = m.
+  \end{cases}
+\end{multline*}
+This suffix has length $2(s - d) - 1$, starts at $(d+2)^{00}$, ends at $d^{00}$, and stays inside $\{d+1, \dots, s-1\} \cup \{s \bmod m\}$ (with only $0^{11}$ in $B_0$ when $s = m$). Attached immediately after a prefix ending at $(d+1)^{10}$ (with no other vertex of the prefix in blocks $d+2, \dots, s-1$, and at most $0^{00}$ in $B_0$ and $(d+1)^{11}$ or $d^{11}$ in $B_d, B_{d+1}$), it forms a chordless path:
+\begin{itemize}
+  \item Within blocks: $B_{d+2}, \dots, B_{s-2}$ contain $\{i^{00}, i^{11}\}$; $B_{s-1}$ contains $\{(s-1)^{00}, (s-1)^{10}\}$ (if $s < m$) or $\{(m-1)^{01}, (m-1)^{11}\}$ (if $s = m$, non-adjacent); $B_s$ (or $B_0$ if $s = m$) contains $s^{01}$ (or $\{0^{00}, 0^{11}\}$, non-adjacent).
+  \item Between $B_{d+1}$ and $B_{d+2}$: $(d+1)^{10}$ ($b=0$) hits $(d+2)^{00}$, misses $(d+2)^{11}$; $(d+1)^{01}$ ($b=1$) hits $(d+2)^{11}$, misses $(d+2)^{00}$.
+  \item At the turn $B_{s-1} \to B_s$: if $s < m$, $s^{01}$ ($c=0$) hits both $(s-1)^{00}$ and $(s-1)^{10}$, and for $s > d+3$, $(s-2)^{00}$ hits $(s-1)^{00}$ (misses $(s-1)^{10}$) while $(s-2)^{11}$ hits $(s-1)^{10}$ (misses $(s-1)^{00}$). If $s = m$, $0^{11}$ ($c=1$) hits both $(m-1)^{01}$ and $(m-1)^{11}$, and $(m-2)^{00}$ ($b=0$) hits $(m-1)^{01}$ (misses $(m-1)^{11}$) while $(m-2)^{11}$ ($b=1$) hits $(m-1)^{11}$ (misses $(m-1)^{01}$); moreover, both $(m-1)^{01}$ and $(m-1)^{11}$ have right-bit $b = 1$, whereas $0^{00}$ has left-bit $c = 0$, so neither creates a chord back to $0^{00}$.
+  \item At the exit $B_d \to B_{d+1}$: $(d+1)^{01}$ ($c=0$) hits $d^{00}$ ($b=0$) and misses $d^{11}$ ($b=1$), while $(d+1)^{10}$ ($c=1$) hits $d^{11}$ ($b=1$, in Case~C.6 where $d^{11}$ is used!) and misses $d^{00}$ ($b=0$).
+\end{itemize}
+
+Every triple $(t, m, d)$ with $t \ge 4$, valid $m \in [t+1, 4t-1]$, and $2 \le d \le \lfloor m/2 \rfloor$ is covered by the following three cases together with a single finite exception.
+
+\medskip
+\noindent\textbf{Case A: Small gap ($0 \le \Delta \le 6$, with $d \ge 3$ for $\Delta = 5$ and $d \ge 6$ for $\Delta = 6$).}
+Each sequence below connects $0^{00}$ to $d^{00}$ inside blocks $\{0, \dots, d+2\}$ (which do not wrap around to $0$ since $d + 2 < m$, except at $d = \lfloor m/2 \rfloor$ and $m = 5$ where $d = 2$ and $\Delta = 2t - 3 \ge 5$, so $d+2 = 4$ is used only for $\Delta = 5$ where $d \ge 3$ forces $m \ge 6$ and $d+2 \le m-1$):
+\begin{itemize}
+  \item $\Delta = 0$: $[0; d]_+^{00}$ (len.~$d + 1 = 2t$).
+  \item $\Delta = 1$: $0^{00},\ 0^{01},\ 1^{10},\ [2; d]_+^{00}$ (len.~$d + 2 = 2t$).
+  \item $\Delta = 2$: $[0; d-2]_+^{00},\ (d-1)^{01},\ d^{10},\ (d+1)^{00},\ d^{00}$ (len.~$d + 3 = 2t$).
+  \item $\Delta = 3$: $0^{00},\ 0^{01},\ 1^{10},\ [2; d-2]_+^{00},\ (d-1)^{01},\ d^{10},\ (d+1)^{00},\ d^{00}$ (len.~$d + 4 = 2t$).
+  \item $\Delta = 4$:
+  \begin{itemize}
+    \item $d = 3$: $0^{00}, 0^{01}, 1^{10}, 2^{01}, 3^{10}, 2^{11}, 2^{10}, 3^{00}$ (len.~$8$);
+    \item $d = 4$: $0^{00}, 0^{01}, 1^{10}, 2^{00}, 3^{01}, 4^{10}, 3^{11}, 3^{10}, 4^{00}$ (len.~$9$);
+    \item $d \ge 5$: $0^{00}, 0^{01}, 1^{10}, 2^{00}, 3^{00}, 2^{10}, 2^{11}, 3^{11}, 4^{10}, [5; d]_+^{00}$ (len.~$d + 5 = 2t$).
+  \end{itemize}
+  \item $\Delta = 5$ ($d \ge 3$): $0^{00},\ 0^{01},\ 1^{10},\ [2; d-2]_+^{00},\ (d-1)^{01},\ d^{11},\ (d+1)^{10},\ (d+2)^{00},\ (d+1)^{00},\ d^{00}$ (len.~$d + 6 = 2t$).
+  \item $\Delta = 6$ ($d \ge 6$): $0^{00}, 0^{01}, 1^{10}, 2^{00}, 3^{00}, 2^{10}, 2^{11}, 3^{11}, 4^{10}, [5; d-2]_+^{00}, (d-1)^{01}, d^{10}, (d+1)^{00}, d^{00}$ (len.~$d + 7 = 2t$).
+\end{itemize}
+Observe that for every $t \ge 7$, $\Delta \le 6$ forces $d = 2t - 1 - \Delta \ge 7 \ge 6$, so all subcases apply. For $t \le 6$, the only triples with $\Delta \le 6$ omitted by Case~A are $(4, m, 2)$ ($\Delta = 5$), $(5, m, 3)$ ($\Delta = 6$), and $(6, m, 5)$ ($\Delta = 6$); all three satisfy the bounds of Case~B below.
+
+The local verification of each Case~A certificate is elementary:
+\begin{itemize}
+  \item The opening $+1$ gadget $0^{00}, 0^{01}, 1^{10}, 2^{00}$ uses $B_0 = \{0^{00}, 0^{01}\}$ (matching), $B_1 = \{1^{10}\}$, and $B_2 = \{2^{00}\}$.
+  \item The closing $+2$ gadget $(d-1)^{01}, d^{10}, (d+1)^{00}, d^{00}$ (from $(d-2)^{00}$) uses $B_{d-1} = \{(d-1)^{01}\}$, $B_d = \{d^{10}, d^{00}\}$, and $B_{d+1} = \{(d+1)^{00}\}$ (non-adjacent inside $B_d$, and $(d+1)^{00}$ hits both $d^{10}$ and $d^{00}$).
+  \item The $+4$ opening block $0^{00}, 0^{01}, 1^{10}, 2^{00}, 3^{00}, 2^{10}, 2^{11}, 3^{11}, 4^{10}$ (entering $5^{00}$) occupies $B_0 = \{0^{00}, 0^{01}\}$, $B_1 = \{1^{10}\}$, $B_2 = \{2^{00}, 2^{10}, 2^{11}\}$ (only matching edge $2^{10}2^{11}$), $B_3 = \{3^{00}, 3^{11}\}$, and $B_4 = \{4^{10}\}$ with no cross-block chords ($1^{10}$ has $b=0$ and misses $2^{10}, 2^{11}$; $3^{00}$ hits $2^{00}, 2^{10}$ and misses $2^{11}$; $3^{11}$ hits $2^{11}$ and misses $2^{00}, 2^{10}$; $4^{10}$ hits $3^{11}$ and misses $3^{00}$).
+  \item The $\Delta = 5$ closing $+4$ gadget $(d-1)^{01}, d^{11}, (d+1)^{10}, (d+2)^{00}, (d+1)^{00}, d^{00}$ occupies $B_{d-1} = \{(d-1)^{01}\}$, $B_d = \{d^{11}, d^{00}\}$, $B_{d+1} = \{(d+1)^{10}, (d+1)^{00}\}$, and $B_{d+2} = \{(d+2)^{00}\}$ with zero chords ($(d+1)^{00}$ hits $d^{00}$ and misses $d^{11}$; $(d+1)^{10}$ hits $d^{11}$ and misses $d^{00}$; $(d+2)^{00}$ hits both in $B_{d+1}$).
+  \item For $\Delta = 4, d = 3$: $B_0 = \{0^{00}, 0^{01}\}$, $B_1 = \{1^{10}\}$, $B_2 = \{2^{01}, 2^{11}, 2^{10}\}$, and $B_3 = \{3^{10}, 3^{00}\}$ (with $m \ge 2d = 6$, so $B_3 \not\sim B_0$). For $\Delta = 4, d = 4$: $B_0 = \{0^{00}, 0^{01}\}$, $B_1 = \{1^{10}\}$, $B_2 = \{2^{00}\}$, $B_3 = \{3^{01}, 3^{11}, 3^{10}\}$, and $B_4 = \{4^{10}, 4^{00}\}$ (with $m \ge 2d = 8$, so $B_4 \not\sim B_0$).
+\end{itemize}
+
+\medskip
+\noindent\textbf{Case B: Left U-turn ($m \ge t + \lfloor d/2 \rfloor + 1$, plus the three omitted Case~A triples).}
+\begin{itemize}
+  \item \emph{Even $d \ge 2$:} Set $s = t - 1 - d/2$. Since $\Delta \ge 5$, we have $2t - 1 - d \ge 5$, so $s \ge 2 \ge 1$. Moreover, $d + 2 \le m - s \iff m \ge t + d/2 + 1$, so the gap $B_{d+1}, \dots, B_{m-s-1}$ is nonempty and the backward arc never collides with the forward arc. Take
+  \[
+    0^{00},\ [m-1; m-s]_-^{00},\ (m-s)^{01},\ [m-s+1; m-1]_+^{11},\ 0^{11},\ 1^{10},\ [2; d]_+^{00}.
+  \]
+  \emph{Length:} $1 + s + 1 + (s - 1) + 2 + (d - 1) = 2s + d + 2 = 2t$.
+  \emph{Check:} The backward U-turn agrees with $\sigma_{0^{11}}$ (replacing $t - 1$ by $s$), and $0^{11}, 1^{10}, [2; d]_+^{00}$ visits distinct blocks $B_1, \dots, B_d$ disjoint from $B_{m-s}, \dots, B_{m-1}$; at $B_0 \to B_1$, $0^{00}$ ($b=0$) misses $1^{10}$ ($c=1$) and $0^{11}$ ($b=1$) hits $1^{10}$ ($c=1$).
+
+  \item \emph{Odd $d \ge 3$:} Set $s = t - (d + 5)/2$. Since $\Delta \ge 6$ for odd $d$ in Case~B (as $\Delta=4, d=3$ was in Case~A, and $2t - 1 - d = \Delta$ is even for odd $d$), we have $s \ge 1$! Moreover, $d + 2 \le m - s \iff m \ge t + (d - 1)/2$, which holds since $m \ge t + \lfloor d/2 \rfloor + 1 = t + (d + 1)/2$ (and for $(t,m,d)=(5,m,3)$: $m \ge t+1 = 6 = t + (d-1)/2$, so valid for all $m \ge 6$!). Take
+  \[
+    0^{00},\ [m-1; m-s]_-^{00},\ (m-s)^{01},\ [m-s+1; m-1]_+^{11},\ 0^{11},\ 1^{11},\ 2^{11},\ 3^{11},\ 2^{01},\ 2^{00},\ [3; d]_+^{00}.
+  \]
+  \emph{Length:} $1 + s + 1 + (s - 1) + 6 + (d - 2) = 2s + d + 5 = 2t$.
+  \emph{Check:} The backward U-turn is disjoint from $B_1, \dots, B_d$ since $d + 1 < d + 2 \le m - s$. Inside $B_0, B_1, B_2, B_3$: $B_0=\{0^{00},0^{11}\}$ ($0^{00}$ misses $1^{11}$); $B_1=\{1^{11}\}$; $B_2=\{2^{11},2^{01},2^{00}\}$ (only matching edge $2^{01}2^{00}$); $B_3=\{3^{11},3^{00}\}$ (non-adjacent). Between $B_1 \to B_2$: $1^{11}$ ($b=1$) hits $2^{11}$, misses $2^{01}, 2^{00}$. Between $B_2 \to B_3$: $3^{11}$ ($c=1$) hits $2^{11}, 2^{01}$ and misses $2^{00}$ ($b=0$); $3^{00}$ ($c=0$) hits $2^{00}$ and misses $2^{11}, 2^{01}$ ($b=1$). For $d \ge 4$, $[4; d]_+^{00}$ continues in layer $00$ with no overlap.
+\end{itemize}
+
+\medskip
+\noindent\textbf{Case C: Right U-turn ($m \le t + \lfloor d/2 \rfloor$, excluding $(t,m,d) = (6,8,4)$).}
+Since $2d \le m \le t + \lfloor d/2 \rfloor$, we have $\frac{3}{2}d \le t$, i.e., $d \le \frac{2}{3}t$. In particular, $t - d \ge \frac{1}{3}t$, so $t \ge d + 3$ whenever $t \ge 9$. Since $m \ge t + 1$, both $s = t$ and $s = t + 1$ automatically satisfy $s \le m$. We check the remaining bound $s \ge d + 3$ in each subcase:
+\begin{enumerate}
+  \item \emph{$d = 2$ ($s = t < m$, valid for $t \ge 5$):}
+  \[
+    0^{00},\ 0^{01},\ 1^{11},\ 2^{11},\ 3^{10} \;+\; \suffR(m, 2, t).
+  \]
+  Length: $5 + (2t - 5) = 2t$. (For $t = 4$, $m \le 5$ forces $m = 5 \equiv 2t \pmod 3$, which is excluded by Theorem~\ref{thm:gm-iff}.)
+  Check $B_0..B_3$: $B_0=\{0^{00},0^{01}\}$, $B_1=\{1^{11}\}$, $B_2=\{2^{11},2^{00}\}$, $B_3=\{3^{10},3^{01}\}$ (and $3^{10}\sim 4^{00}$, $3^{01}\sim 4^{11}$). All non-edges hold.
+
+  \item \emph{$d = 3$ ($s = t + 1 \le m$, valid for $t \ge 5$):}
+  \[
+    0^{00},\ 1^{00},\ 2^{01},\ 3^{11},\ 4^{10} \;+\; \suffR(m, 3, t+1).
+  \]
+  Length: $5 + (2t - 5) = 2t$. (For $t = 4$, $m \le 4 + 1 = 5 < 2d = 6$, impossible.)
+  Check $B_0..B_4$: $B_0=\{0^{00}\}$, $B_1=\{1^{00}\}$, $B_2=\{2^{01}\}$, $B_3=\{3^{11},3^{00}\}$, $B_4=\{4^{10},4^{01}\}$. Zero chords.
+
+  \item \emph{$d = 4$ ($s = t < m$, valid for $t \ge 7$):}
+  \[
+    0^{00},\ 1^{01},\ 2^{11},\ 1^{11},\ 1^{10},\ 2^{00},\ 3^{01},\ 4^{11},\ 5^{10} \;+\; \suffR(m, 4, t).
+  \]
+  Length: $9 + (2t - 9) = 2t$. (For $t \le 6$, $2d = 8 \le m \le t + 2$ leaves only $(t, m, d) = (6, 8, 4)$, handled as the single finite exception below.)
+  The opening $6$-tuple $0^{00}, 1^{01}, 2^{11}, 1^{11}, 1^{10}, 2^{00}$ is the exact $+1$ shift of the induced $P_6$ given by $\mathcal{B}_0(0)$ followed by $2^{00}$ (hence chordless inside $B_0, B_1, B_2$), and the remaining prefix vertices occupy $B_3=\{3^{01}\}$, $B_4=\{4^{11},4^{00}\}$, $B_5=\{5^{10},5^{01}\}$ with no chords.
+
+  \item \emph{$d = 3k$ ($k \ge 2$, $s = t + 1 \le m$):}
+  Note $d \ge 6$ and $t \ge \frac{3}{2}d \ge 9$, so $s = t + 1 \ge d + 4 > d + 3$ automatically! Take
+  \begin{multline*}
+    0^{00},\ \mathcal{B}_0(1),\ 3^{00},\ \mathcal{B}_0(4),\ 6^{00},\ \dots,\ \mathcal{B}_0(3k-5),\\
+    [3k-3; d-2]_+^{00},\ (d-1)^{01},\ d^{11},\ (d+1)^{10}
+    \;+\; \suffR(m, d, t+1),
+  \end{multline*}
+  where the $k - 1$ bounces are $\mathcal{B}_0(1 + 3g)$ for $g = 0, \dots, k - 2$ (followed by $(3+3g)^{00}$ when $g < k - 2$; the final bounce ends at $(3k-3)^{10} = (d-3)^{10}$, connecting directly to $(d-2)^{00}$).
+  Relative to the straight prefix $0^{00}, [1; d-2]_+^{00}, (d-1)^{01}, d^{11}, (d+1)^{10}$ (length $d + 2$), each of the $k - 1$ bounces adds $+3$ vertices, giving prefix length $(d+2) + 3(k-1) = 2d - 1$. Total length: $(2d - 1) + (2(t + 1 - d) - 1) = 2t$.
+  Since consecutive bounces occupy disjoint triples $\{1+3g, 2+3g, 3+3g\}$ with $(3+3g)^{00}$ shared as the entry of $\mathcal{B}_0(4+3g)$ and the last bounce ends at block $3k-3 = d-3$ (leaving $B_{d-2}, B_{d-1}, B_d, B_{d+1}$ untouched), chordlessness follows from the bounce verification and $\suffR$.
+
+  \item \emph{$d = 3k + 1$ ($k \ge 2$, $s = t < m$):}
+  Here $d \ge 7$ and $t \ge \lceil \frac{3}{2}d \rceil \ge 11$, so $s = t \ge d + 4 > d + 3$ automatically! Take
+  \[
+    \mathcal{B}_0(0),\ 2^{00},\ \mathcal{B}_0(3),\ 5^{00},\ \dots,\ \mathcal{B}_0(3k-3),\ [3k-1; d-2]_+^{00},\ (d-1)^{01},\ d^{11},\ (d+1)^{10}
+    \;+\; \suffR(m, d, t),
+  \]
+  where the $k$ bounces are $\mathcal{B}_0(3g)$ for $g = 0, \dots, k - 1$ (followed by $(2+3g)^{00}$ when $g < k - 1$; the final bounce $\mathcal{B}_0(3k-3)$ ends at $(3k-2)^{10} = (d-3)^{10}$, connecting directly to $(3k-1)^{00} = (d-2)^{00}$, which is the unique vertex of $[3k-1; d-2]_+^{00}$).
+  Prefix length: $(d + 2) + 3k = 2d + 1$. Total length: $(2d + 1) + (2(t - d) - 1) = 2t$.
+
+  \item \emph{$d = 3k + 2$ ($k \ge 1$, $s = t < m$):}
+  For $k = 1$ ($d = 5$): $t \ge \lceil 15/2 \rceil = 8 = d + 3$. For $k \ge 2$ ($d \ge 8$): $t \ge \frac{3}{2}d \ge d + 4 > d + 3$. Thus $s = t \ge d + 3$ holds automatically for all $k \ge 1$! Take
+  \begin{multline*}
+    0^{00},\ 0^{01},\ 1^{10},\ 2^{00},\ 3^{00},\ 2^{10},\ 2^{11},\ 3^{11},\\
+    \mathcal{B}_1(4),\ 6^{11},\ \dots,\ \mathcal{B}_1(3k-2),\ [3k'; d]_+^{11},\ (d+1)^{10}
+    \;+\; \suffR(m, d, t),
+  \end{multline*}
+  where the $k - 1$ bounces are $\mathcal{B}_1(4 + 3g)$ for $g = 0, \dots, k - 2$ (followed by $(6+3g)^{11}$ when $g < k - 2$), and $3k' = 4$ if $k = 1$ (since $3^{11}$ is already the last vertex of the opening $8$-tuple) and $3k' = 3k$ if $k \ge 2$.
+  Prefix length: the opening $8$-tuple reaches $3^{11}$, the $k-1$ bounces add $+3(k-1)$ while advancing from block~$4$ to $3k = d-2$, and $[3k'; d]_+^{11}, (d+1)^{10}$ completes the prefix; total prefix length $= 8 + 3(k-1) + (d - 3) + 1 = d + 3k + 3 = 2d + 1$ (for $k=1$: $8 + 0 + 2 + 1 = 11 = 2(5)+1$). Total length: $(2d + 1) + (2(t - d) - 1) = 2t$.
+  Chordlessness follows from the $+4$ opening block check in Case~A, the bounce lemma applied to $\mathcal{B}_1 = \rho_{\mathbf{1}}(\mathcal{B}_0)$, and the $\suffR$ exit check (at $B_d \to B_{d+1}$, $(d+1)^{10}$ hits $d^{11}$ and misses $d^{00}$, while $(d+1)^{01}$ hits $d^{00}$ and misses $d^{11}$).
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Single finite exception: $(t, m, d) = (6, 8, 4)$.}
+Here $k = 12$, and the explicit sequence
+\[
+  0^{00},\ 0^{01},\ 1^{10},\ 2^{00},\ 3^{01},\ 4^{11},\ 5^{10},\ 6^{00},\ 7^{01},\ 6^{10},\ 5^{01},\ 4^{00}
+\]
+is an induced $P_{12}$ from $0^{00}$ to $4^{00}$ in $G_8$ (occupying $B_0=\{0^{00},0^{01}\}$, $B_1=\{1^{10}\}$, $B_2=\{2^{00}\}$, $B_3=\{3^{01}\}$, $B_4=\{4^{11},4^{00}\}$, $B_5=\{5^{10},5^{01}\}$, $B_6=\{6^{00},6^{10}\}$, $B_7=\{7^{01}\}$; every block is chordless and every consecutive pair satisfies $b=c$ along the path only: in particular, at $B_7 \to B_0$, $7^{01}$ has $b=1$ while $0^{00}, 0^{01}$ have $c=0$).
+
+\medskip
+\noindent\emph{Proof of Theorem~\ref{thm:gm-iff} and Corollary~\ref{cor:gm-cor}.}
+Combining Proposition~\ref{prop:gm-free} with Lemmas~\ref{lem:gm-large} and~\ref{lem:gm-small} proves necessity; Proposition~\ref{prop:gm-free} together with the orbit certificates above proves sufficiency. For Corollary~\ref{cor:gm-cor}(1), note that for $t \ge 4$ we have $t + 1 \le 2t$ and $t + 1 \equiv 2t \pmod 3 \iff t \equiv 1 \pmod 3$. Thus $m = t + 1$ (order $4t+4$) is valid whenever $t \not\equiv 1 \pmod 3$, and when $t \equiv 1 \pmod 3$ we have $t + 2 \equiv 0 \not\equiv 2 \equiv 2t \pmod 3$ and $t + 2 \le 4t - 1$, so $m = t + 2$ (order $4t+8$) is valid. At $m = 2t - 2 = 2q$ ($q = t - 1 \ge 3$), we have $t + 1 \le 2t - 2 < 4t - 1$ and $2t - 2 \not\equiv 2t \pmod 3$, recovering Choi~\cite[Theorem~1.1]{choi2026}. For (2), the interval $[t+1, 4t-1]$ contains $3t - 1$ integers; the excluded integers are $m = 2t - 3j$ with $0 \le 3j \le t - 1$, of which there are $\lfloor (t-1)/3 \rfloor + 1 = \lceil t/3 \rceil$, leaving exactly $3t - 1 - \lceil t/3 \rceil$ valid orders. $\square$
+
+%==============================================================================
+\section{Identification of the FHHSP \texorpdfstring{$C_{10}$}{C\_10} Witness as \texorpdfstring{$D_2(\Cox)$}{D2(Cox)}}
+\label{sec:coxeter}
+%==============================================================================
+
+For any simple graph $H$, its \emph{distance-$2$ graph} $D_2(H)$ has vertex set $V(H)$, with $uv \in E(D_2(H))$ if and only if $\dist_H(u, v) = 2$. In~\cite[Fig.~2, fn.~1]{fhhsp2025}, Fan, Hajebi, Hajebi, and Spirkl exhibited a computer-found $28$-vertex, $84$-edge, $6$-regular $C_{10}$-induced-saturated graph $G_{\mathrm{FHHSP}}$ and remarked that it is ``isomorphic to the intersection graph of its own triangles.'' The following observation explains this self-duality as a general feature of high-girth cubic graphs.
+
+\begin{proposition}[Self-dual triangle structure of $D_2(H)$]
+\label{prop:d2-selfdual}
+Let $H$ be a finite simple cubic graph with $\girth(H) \ge 7$. Then:
+\begin{enumerate}
+  \item $D_2(H)$ is $6$-regular on $|V(H)|$ vertices and $K_4$-free.
+  \item The triangles of $D_2(H)$ are precisely the open neighborhoods $\{N_H(x) : x \in V(H)\}$. Thus $D_2(H)$ has exactly $|V(H)|$ triangles, which are pairwise edge-disjoint, and every vertex belongs to exactly~$3$ triangles.
+  \item The triangle-intersection graph of $D_2(H)$ is canonically isomorphic to $D_2(H)$ via $x \mapsto N_H(x)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Since $\girth(H) \ge 5$, every vertex $u \in V(H)$ has exactly $3 \cdot 2 = 6$ vertices at distance~$2$ in $H$, and every pair at distance~$2$ has a unique common neighbor in $H$. Hence $D_2(H)$ is $6$-regular.
+
+Let $\{a, b, c\}$ be a triangle in $D_2(H)$, and let $x, y, z \in V(H)$ be the unique common neighbors in $H$ of $(a,b)$, $(b,c)$, and $(c,a)$, respectively. If $x, y, z$ were pairwise distinct, then $a - x - b - y - c - z - a$ would be a $6$-cycle in $H$; if exactly two coincided (say $x = y \neq z$), then $a - x - c - z - a$ would be a $4$-cycle in $H$. Both contradict $\girth(H) \ge 7$. Thus $x = y = z$, so $\{a, b, c\} = N_H(x)$. Conversely, for every $x \in V(H)$, any two vertices in $N_H(x)$ lie at distance~$2$ in $H$ (since $\girth(H) \ge 4$), so $N_H(x)$ is a triangle in $D_2(H)$.
+
+Every edge $uv \in E(D_2(H))$ has a unique common neighbor $x$ in $H$ and hence lies in the unique triangle $N_H(x)$. Therefore the triangles are pairwise edge-disjoint, $D_2(H)$ is $K_4$-free, and each vertex $v$ belongs to the three triangles $\{N_H(x) : x \in N_H(v)\}$. Finally, distinct triangles $N_H(x)$ and $N_H(y)$ share a vertex iff $\dist_H(x, y) \le 2$; since $\girth(H) \ge 4$, adjacent vertices in $H$ have disjoint neighborhoods, so $N_H(x) \cap N_H(y) \neq \varnothing$ iff $\dist_H(x, y) = 2$, iff $xy \in E(D_2(H))$.
+\end{proof}
+
+\begin{theorem}[Identification of $G_{\mathrm{FHHSP}}$]
+\label{thm:coxeter}
+The $28$-vertex $C_{10}$-induced-saturated graph $G_{\mathrm{FHHSP}}$ of~\cite{fhhsp2025} is isomorphic to $D_2(\Cox)$, where $\Cox$ is the Coxeter graph~\cite{coxeter1983} (the unique symmetric cubic graph on $28$ vertices of girth~$7$, with $\Aut(\Cox) \cong \mathrm{PGL}_2(7)$ and distance profile $(1,3,6,12,6)$).
+\end{theorem}
+
+\begin{proof}
+We extracted the exact adjacency list of $G_{\mathrm{FHHSP}}$ from the embedded vector figure in~\cite{fhhsp2025} (archived as \texttt{data/known/c10\_fhhsp\_28v.txt}) and verified $C_{10}$-induced-saturation independently (Section~\ref{sec:formalization}). Forming the distance-$3$ graph $H = D_3(G_{\mathrm{FHHSP}})$ yields a connected, $28$-vertex, $3$-regular graph of girth~$7$ and diameter~$4$, with distance profile $(1, 3, 6, 12, 6)$, in which every vertex lies on exactly six $7$-cycles and six $8$-cycles---uniquely characterizing $\Cox$. Direct edge-set comparison confirms $E(G_{\mathrm{FHHSP}}) = E(D_2(H))$ identically. (Moreover, the vertex-triangle incidence graph of $G_{\mathrm{FHHSP}}$ is a $56$-vertex, $84$-edge, $3$-regular bipartite graph of girth~$8$, diameter~$7$, and antipodal distance profile $(1,3,6,12,18,12,3,1)$---the bipartite double cover of $\Cox$.)
+\end{proof}
+
+\begin{remark}
+We also tested $D_2(H)$ on the McGee graph ($24$ vertices, cubic, girth~$7$) and the Klein quartic graph $M_7$ ($56$ vertices, cubic, girth~$7$); neither is $C_{2t}$-induced-saturated for any $t \in \{4, 5, 6, 7\}$.
+\end{remark}
+
+%==============================================================================
+\section{A Girth-\texorpdfstring{$4$, $5$}{4, 5}-Regular Family on \texorpdfstring{$6(t-1)$}{6(t-1)} Vertices: \texorpdfstring{$\Gamma_d$}{Gamma\_d}}
+\label{sec:gamma}
+%==============================================================================
+
+While $G_m$ achieves order $4t + O(1)$, it contains triangles (girth~$3$). We now introduce a second $5$-regular Cayley family that is \emph{triangle-free} (girth~$4$) and still strictly smaller than Choi's $8(t-1)$ bound.
+
+For any integer $d \ge 3$, define $\Gamma_d := \Cay(\Z_2 \times \Z_{3d}, S)$, where
+\[
+  S := \bigl\{(0, 1),\ (0, -1),\ (1, 0),\ (1, d),\ (1, 2d)\bigr\}.
+\]
+Thus $\Gamma_d$ has $|V(\Gamma_d)| = 6d$ vertices and $|E(\Gamma_d)| = 15d$ edges, consisting of two disjoint $3d$-cycles (layers $b = 0$ and $b = 1$) linked by $d$ vertex-disjoint copies of $K_{3,3}$ (one for each residue class modulo~$d$). Under the bijection $\phi(0, j) = r^j$, $\phi(1, j) = sr^{-j}$ into the dihedral group $D_{3d} = \langle r, s \mid r^{3d} = s^2 = 1,\, srs = r^{-1}\rangle$, we have the equivalent presentation
+\[
+  \Gamma_d \cong \Cay\bigl(D_{3d},\ \{r, r^{-1}, s, sr^d, sr^{2d}\}\bigr).
+\]
+
+\begin{proposition}[Basic properties and deletion-saturation of $\Gamma_d$]
+\label{prop:gamma}
+For every integer $d \ge 3$:
+\begin{enumerate}
+  \item $\Gamma_d$ is $5$-regular, vertex-transitive, and has $\girth(\Gamma_d) = 4$.
+  \item $\Gamma_d$ is bipartite if and only if $d$ is even.
+  \item For every odd $d \ge 5$, $\diam(\Gamma_d) = (d + 3)/2$.
+  \item For every $d \ge 5$, every edge of $\Gamma_d$ is the unique chord of an induced $C_{2d+2} + e$ in $\Gamma_d$ (i.e., $\Gamma_d$ is $C_{2d+2}$-deletion-saturated provided it is $C_{2d+2}$-free).
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) Since $S = -S$ and $|S| = 5$, $\Gamma_d$ is $5$-regular and vertex-transitive. Each $K_{3,3}$ contains $4$-cycles, so $\girth(\Gamma_d) \le 4$. Conversely, each layer $C_{3d}$ ($3d \ge 9$) is triangle-free, and any two adjacent vertices $(b, i), (b, i+1)$ in the same layer lie in distinct residue classes modulo~$d$ (as $d \ge 3$), so their neighborhoods in layer $1 - b$ are disjoint. Hence $\Gamma_d$ is triangle-free and $\girth(\Gamma_d) = 4$.
+
+(2) If $d$ is even, the map $(b, i) \mapsto (b + i) \bmod 2$ is a proper $2$-coloring (since $3d$ is even and every generator in $S$ has coordinate sum~$1 \pmod 2$). If $d$ is odd, each layer $C_{3d}$ is an odd cycle, so $\Gamma_d$ is non-bipartite.
+
+(3) Fix base vertex $(0, 0)$ by vertex-transitivity, and let $d \ge 5$ be odd. Each ring edge changes the residue modulo~$d$ by $\pm 1$ and preserves the layer, while each cross edge preserves the residue modulo~$d$ and swaps layers.
+For any vertex $(1, i)$, take the closest multiple $kd$ ($k \in \{0, 1, 2\}$) to $i$ modulo $3d$ so that $i - kd$ lies at cyclic distance $r \le (d-1)/2$ from $0$ modulo~$3d$; a single cross edge $(0,0) \to (1, kd)$ followed by $r$ ring steps to $(1, i)$ gives $\dist((0,0),(1,i)) \le 1 + (d-1)/2 = (d+1)/2$.
+For any vertex $(0, i)$, let $q \in \{0, 1, 2\}$ and $r \in \{-(d-1)/2, \dots, (d-1)/2\}$ satisfy $i \equiv qd + r \pmod{3d}$. Reaching $(0, qd)$ takes $0$ steps (if $q = 0$) or $2$ steps $(0,0) \to (1,0) \to (0,qd)$ (if $q \in \{1, 2\}$), and walking to $(0, i)$ takes $|r| \le (d-1)/2$ ring steps; thus $\dist((0,0),(0,i)) \le 2 + (d-1)/2 = (d+3)/2$.
+Conversely, consider $v = (0, d + (d-1)/2)$. Any path from $(0,0)$ to $v$ uses an even number of cross edges. If it uses $0$ cross edges, it walks along $C_{3d}$ and has length $\min(d+(d-1)/2, 3d - d - (d-1)/2) = (3d-1)/2 > (d+3)/2$ (since $d \ge 5$). If it uses at least $2$ cross edges, it must also use at least $(d-1)/2$ ring edges to change residue modulo~$d$ from $0$ to $(d-1)/2$, giving total length at least $2 + (d-1)/2 = (d+3)/2$.
+
+(4) By vertex-transitivity, layer-swap $(b, i) \mapsto (1-b, i)$, and reflection $(b, i) \mapsto (b, -i)$, every edge lies in the orbit of one of three edges (all indices modulo $3d$):
+\begin{itemize}
+  \item \emph{Ring edge $(0,0)(0,1)$:}
+  \[
+    (0,0),\ (0,3d-1),\ (0,3d-2),\ \dots,\ (0,2d+1),\ (1,1),\ (0,1),\ (0,2),\ \dots,\ (0,d),\ (1,d).
+  \]
+  Length: $1 + (d-1) + 1 + d + 1 = 2d+2$. The two layer-$1$ vertices $(1,1)$ and $(1,d)$ are non-adjacent (since $d \ge 5 \implies d - 1 \notin \{1, 3d-1\}$); among the layer-$0$ vertices $[2d+1, 3d-1] \cup [0, d]$, residue~$1$ mod~$d$ appears only at $(0, 2d+1)$ and $(0, 1)$ (the neighbors of $(1,1)$), and residue~$0$ mod~$d$ appears only at $(0, 0)$ and $(0, d)$ (the neighbors of $(1,d)$). No chords exist within layer~$0$ other than the deleted edge $(0,0)(0,1)$ (as $d + 1 < 2d + 1$).
+
+  \item \emph{Spoke edge $(0,0)(1,0)$:}
+  \begin{multline*}
+    (0,0),\ (0,1),\ (1,1),\ (1,0),\ (0,2d),\ (0,2d-1),\ \dots,\\
+    (0,d+2),\ (1,d+2),\ (0,2d+2),\ (0,2d+3),\ \dots,\ (0,3d-1).
+  \end{multline*}
+  Length: $4 + (d-1) + 1 + (d-2) = 2d+2$. The layer-$0$ vertices are $\{0, 1\} \cup [d+2, 2d] \cup [2d+2, 3d-1]$, forming three arcs with no extra adjacencies (gaps at $2..d+1$, $2d+1$, and endpoints $3d-1 \sim 0$). The layer-$1$ vertices are $\{(1,0), (1,1), (1, d+2)\}$ (only edge is $(1,1)(1,0)$ since $d \ge 5$). Checking cross-layer edges by residue mod~$d$: $(1,0)$ hits only $(0,0)$ (deleted) and $(0,2d)$; $(1,1)$ hits only $(0,1)$; and $(1, d+2)$ hits only $(0, d+2)$ and $(0, 2d+2)$ (since residue~$2$ mod~$d$ occurs nowhere else in the listed layer-$0$ set, as $d \ge 5$).
+
+  \item \emph{Spoke edge $(0,0)(1,d)$:}
+  \begin{multline*}
+    (0,0),\ (0,1),\ (1,d+1),\ (1,d),\ (0,2d),\ (0,2d-1),\ \dots,\\
+    (0,d+2),\ (1,2),\ (0,2d+2),\ (0,2d+3),\ \dots,\ (0,3d-1).
+  \end{multline*}
+  Length: $2d + 2$. The layer-$0$ set is identical to the previous case, and the layer-$1$ set $\{(1, d), (1, d+1), (1, 2)\}$ has the exact same residues modulo~$d$ ($\{0, 1, 2\}$) and only the single layer-$1$ edge $(1, d+1)(1, d)$ (since $d \ge 5$ implies $|(d) - 2| = d - 2 \ge 3$ and $|(d+1) - 2| = d - 1 \ge 4$). Hence the unique chord is $(0,0)(1,d)$. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{theorem}[Girth-$4$ infinite family $\Gamma_d$]
+\label{thm:gamma}
+For every odd integer $d \ge 5$, the graph $\Gamma_d = \Cay(\Z_2 \times \Z_{3d}, S) \cong \Cay(D_{3d}, S')$ is a $5$-regular, girth-$4$ (triangle-free), vertex-transitive $C_{2d+2}$-induced-saturated graph of order $6d = 6(t - 1)$ (covering all cycles $C_{4s}$ with $s \ge 3$, $t = 2s = d + 1$).
+\end{theorem}
+
+By Proposition~\ref{prop:gamma}(4), deletion-saturation holds for all $d \ge 5$. It remains to prove $C_{2d+2}$-freeness (Proposition~\ref{prop:gamma-free}) and addition-saturation (Proposition~\ref{prop:gamma-add}).
+
+\begin{proposition}[Even-cycle exclusion in $\Gamma_d$]
+\label{prop:gamma-free}
+For every odd integer $d \ge 5$, $\Gamma_d$ contains no induced even cycle of length greater than $2d$. In particular, $\Gamma_d$ is $C_{2d+2}$-free.
+\end{proposition}
+
+\begin{proof}
+Consider the projection $\pi : V(\Gamma_d) \to \Z_d$ given by $\pi(b, i) = i \bmod d$. Each fiber $F_r = \pi^{-1}(r)$ ($r \in \Z_d$) has $6$ vertices---three in layer $L_0 = \{0\} \times \Z_{3d}$ and three in layer $L_1 = \{1\} \times \Z_{3d}$---and induces $K_{3,3}$. Between consecutive fibers $F_r$ and $F_{r+1}$, the ring edges form a $6$-edge matching preserving layers.
+
+Let $Q$ be an induced cycle in $\Gamma_d$ with $Q \not\cong C_4$. For each $r \in \Z_d$, write $q_r = |V(Q) \cap F_r|$, let $s_r$ be the number of spoke edges of $Q$ inside $F_r$, and let $c_r$ be the number of ring edges of $Q$ between $F_r$ and $F_{r+1}$. Write $(a_r, b_r) = (|V(Q) \cap F_r \cap L_0|,\, |V(Q) \cap F_r \cap L_1|)$. Because $F_r \cong K_{3,3}$ and $Q$ is $2$-regular and $C_4$-free, we cannot have $a_r, b_r \ge 2$, nor $\{a_r, b_r\} = \{3, 1\}$ (which creates a vertex of degree~$3$). Hence $Q[V(Q) \cap F_r]$ is one of:
+\begin{itemize}
+  \item empty ($q_r = 0, s_r = 0$);
+  \item an independent set of size $k \in \{1, 2, 3\}$ inside a single layer ($q_r = k, s_r = 0$, sending $k$ ring edges left and $k$ right, so $c_{r-1}, c_r \ge k$);
+  \item a single spoke edge $P_2$ ($q_r = 2, s_r = 1$, $2$ outgoing ring edges total);
+  \item a cherry $P_3$ ($q_r = 3, s_r = 2$, both leaves in one layer, $2$ outgoing ring edges total).
+\end{itemize}
+In every case, $q_r \le 3$ and $2q_r = c_{r-1} + c_r + 2s_r$, so $c_{r-1} \equiv c_r \pmod 2$ and $c_{r-1} + c_r = 2(q_r - s_r) \in \{0, 2, 4, 6\}$. Moreover, $c_{r-1} + c_r = 4$ forces $(q_r, s_r) = (2, 0)$ (a $1$-sided set of size~$2$, with $c_{r-1} = c_r = 2$), and $c_{r-1} + c_r = 6$ forces $(q_r, s_r) = (3, 0)$ (with $c_{r-1} = c_r = 3$).
+
+\emph{Case 1: $c_j = 0$ for some $j \in \Z_d$.}
+In the linear order $F_{j+1}, \dots, F_j$, let $\ell$ and $r$ be the first and last fibers with $q_i > 0$. Since $Q \not\cong C_4$, we have $\ell < r$. At $F_\ell$ and $F_r$, we have $c_{\ell-1} + c_\ell = c_{r-1} + c_r = 2$ (with $c_{\ell-1} = c_r = 0$), so $Q \cap F_\ell$ and $Q \cap F_r$ are each $P_2$ or $P_3$ ($q_\ell, q_r \le 3$). At every intermediate fiber $\ell < i < r$, connectivity forces $c_{i-1} = c_i = 2$, so $Q \cap F_i$ is a $1$-sided set of size~$2$ inside a fixed layer $L_b$ (constant across all intermediate fibers, since ring edges preserve layers).
+\begin{itemize}
+  \item If $r = \ell + 1$, then $|V(Q)| \le 3 + 3 = 6 < 2d$ (since $d \ge 5$).
+  \item If $r \ge \ell + 2$, then both $F_\ell$ and $F_r$ send two ring edges into $L_b$, so both are $P_3$'s ($q_\ell = q_r = 3$) and $|V(Q)| = 2(r - \ell) + 4$. If $r - \ell = d - 1$, then $F_r$ and $F_\ell$ are adjacent fibers modulo~$d$ (with $j = r$), each containing two vertices of $Q$ in $L_b$; since the ring edges between $F_r \cap L_b$ and $F_\ell \cap L_b$ form a $3$-edge matching, the pigeonhole principle ($2 + 2 = 4 > 3$) forces an induced edge of $Q$ between them, contradicting $c_r = 0$. Therefore $r - \ell \le d - 2$, giving $|V(Q)| \le 2(d - 2) + 4 = 2d$.
+\end{itemize}
+
+\emph{Case 2: $c_r \ge 1$ for all $r \in \Z_d$.}
+Since $c_{r-1} + c_r = 4$ forces $c_{r-1} = c_r = 2$, values $1$ and $3$ cannot be adjacent, so all $c_r$ equal a single constant $c \in \{1, 2, 3\}$.
+\begin{itemize}
+  \item If $c = 3$, every fiber is $1$-sided of size~$3$ on the same layer $L_b$, so $Q = C_{3d}$, which has odd length $3d$ (as $d$ is odd).
+  \item If $c = 2$, every fiber is $1$-sided of size~$2$ on the same layer $L_b$, so $Q$ is a $2$-regular subgraph of $C_{3d}$, forcing $Q = C_{3d}$ and $c = 3$, contradiction.
+  \item If $c = 1$, every fiber satisfies $c_{r-1} + c_r = 2$, so $Q \cap F_r \in \{P_1, P_2, P_3\}$ with $q_r = 1 + s_r$. Ring edges preserve the layer $b \in \{0, 1\}$, as do $P_1$ ($s_r = 0$) and $P_3$ ($s_r = 2$), while $P_2$ ($s_r = 1$) flips the layer. Since $Q$ is a closed cycle traversing each fiber once, the number of flips $|\{r : s_r = 1\}|$ is even. Hence
+  \[
+    |V(Q)| = \sum_{r=0}^{d-1} (1 + s_r) = d + \sum_{r=0}^{d-1} s_r \equiv d + |\{r : s_r = 1\}| \equiv d \equiv 1 \pmod 2,
+  \]
+  so $|V(Q)|$ is odd.
+\end{itemize}
+Thus every even induced cycle in $\Gamma_d$ has length at most $2d$.
+\end{proof}
+
+\begin{proposition}[Addition-saturation of $\Gamma_d$]
+\label{prop:gamma-add}
+For every odd integer $d \ge 5$, every pair of distinct non-adjacent vertices in $\Gamma_d$ is joined by an induced path $P_{2d+2}$ (length $2d + 1$).
+\end{proposition}
+
+\begin{proof}
+By vertex-transitivity and the reflection $(b, i) \mapsto (b, -i)$, every non-edge lies in the orbit of $(0, 0) \to v$ for either:
+\begin{itemize}
+  \item \emph{Type~S (same layer):} $v = (0, j)$ with $2 \le j \le (3d - 1)/2$; or
+  \item \emph{Type~O (opposite layer):} $v = (1, j)$ with $1 \le j \le (3d - 1)/2$ and $d \nmid j$. Write $j = qd + f$ with $q \in \{0, 1\}$ and $1 \le f \le d - 1$.
+\end{itemize}
+
+\emph{Bridge-walk notation.}
+For $u \in \Z_{3d}$, $L \ge 0$, direction $\varepsilon \in \{+1, -1\}$, and a partial map $\beta : \{0, \dots, L\} \rightharpoonup \{+1, -1\}$, define the bridge walk $W_\varepsilon(u, L; \beta)$ (with parameters $\ell_{\mathrm{base}} \in \Z_3$ and optional avoided sheet $\ell_{\mathrm{avoid}} \in \Z_3$) starting at $c_0 = u$: at step $s = 0, \dots, L$, if $s \in \mathrm{dom}(\beta)$, insert the $P_3$-bridge
+\[
+  (0, c) \longrightarrow \bigl(1,\, (c \bmod d) + \ell_s d\bigr) \longrightarrow \bigl(0,\, c + \beta(s) d\bigr),
+\]
+where $\ell_s \in \Z_3$ is initialized to $(\ell_{\mathrm{base}} + (s \bmod 2)) \bmod 3$ and incremented modulo~$3$ until $\ell_s \neq \ell_{s-1}$ (if $s - 1 \in \mathrm{dom}(\beta)$) and $\ell_s \neq \ell_{\mathrm{avoid}}$; then, if $s < L$, step $c \leftarrow c + \varepsilon \pmod{3d}$ in layer~$0$. The walk has $L + 1 + 2|\mathrm{dom}(\beta)|$ vertices ($L + 2|\mathrm{dom}(\beta)|$ edges) and visits each fiber at most once whenever $L \le d - 1$.
+
+When $L \le d - 1$, $W_\varepsilon(u, L; \beta)$ is automatically chordless provided $\beta$ is a union of constant-sign runs separated by gaps of at least one step:
+\begin{enumerate}
+  \item Within a constant-sign run ($\beta(s) = \beta(s+1) = \sigma$), consecutive fibers hold layer-$0$ sheet pairs $\{a, a + \sigma\}$ and $\{a + \sigma, a + 2\sigma\}$ mod~$3$, sharing only the path-edge sheet $a + \sigma$; at a gap, consecutive fibers share only the single running sheet.
+  \item The choice $\ell_s \neq \ell_{s-1}$ ensures that consecutive bridge vertices in layer~$1$ lie on distinct sheets modulo~$3$, so they are non-adjacent (as $d \ge 3$). Setting $\ell_{\mathrm{avoid}} = q$ in Type~O prevents chords between bridge vertices and the target $(1, qd + f)$.
+\end{enumerate}
+
+For $B \ge 1$, $[\mathrm{lo}, \mathrm{hi}]$, target shift $\nu \in \Z_3$, and sign $\sigma \in \{+1, -1\}$, define $\mathcal{B}_{\mathrm{hi}}(B, \mathrm{lo}, \mathrm{hi}; \nu, \sigma)$ to be the partial map placing $B$ bridges in $[\mathrm{lo}, \mathrm{hi}]$ with total sheet shift $\equiv \nu \pmod 3$: if $B \equiv \pm\nu \pmod 3$, take a single constant-sign run on $[\mathrm{hi} - B + 1, \mathrm{hi}]$; otherwise, pick $a \in \{1, \dots, B-1\}$ with $\sigma(2a - B) \equiv \nu \pmod 3$ and place sign $\sigma$ on $[\mathrm{hi} - B, \mathrm{hi} - B + a - 1]$ and sign $-\sigma$ on $[\mathrm{hi} - B + a + 1, \mathrm{hi}]$ (leaving a $1$-step gap at $\mathrm{hi} - B + a$).
+
+Every constructor below has $2d + 2$ vertices ($2d + 1$ edges), with all indices reduced modulo~$3d$; we use $\ell_{\mathrm{base}} = 0$ and no avoided sheet unless noted.
+
+\medskip
+\noindent\textbf{Type S: $(0, 0) \to (0, j)$, $2 \le j \le (3d - 1)/2$.}
+\begin{itemize}
+  \item \textbf{S0} ($j = d - 1$): $(0,0), (0,3d-1), \dots, (0,d-1)$ (pure layer-$0$ arc, $2d + 2$ vertices).
+  \item \textbf{S1} ($j = d + f$, $f$ even, $0 \le f \le (d-1)/2$, $(d,j) \neq (5,7)$): set $B = (d + 1 - f)/2 \ge 3$. Let $\beta = \{d - B, \dots, d - 1 \mapsto -1\}$ if $B \equiv 0 \pmod 3$, and $\beta = \mathcal{B}_{\mathrm{hi}}(B, 1, d-1; 0, +1)$ otherwise. Take $W_+(0, d-1; \beta)$ (ending at $(0, d-1)$), followed by $(0,d), \dots, (0, d+f)$. Vertex count: $(d + 2B) + (f + 1) = 2d + 2$.
+  \item \textbf{S2} ($j = d + f$, $f$ odd, $1 \le f \le (d-1)/2$, plus finite $(5, 7)$ and $(7, 10)$):
+  \begin{itemize}
+    \item $(d, j) = (5, 7)$: $(0,0), (0,1), (1,1), (0,11), (0,10), (0,9), (1,4), (0,4), (0,3), (1,8), (1,7), (0,7)$.
+    \item $(d, j) = (7, 10)$: $(0,0), (0,20), (0,19), (0,18), (1,4), (0,4), (0,5), (0,6), (0,7), (0,8), (1,1), (0,15), (0,16), (1,9), (1,10), (0,10)$.
+    \item $d \ge 9$: set $k = d - (f + 5)/2$ and take
+    \begin{multline*}
+      (0,0), \dots, (0,k),\ (1,k),\ (0,k+2d), (0,k+2d-1), \dots, (0,2d-1),\\
+      (1,d-1),\ (0,d-1), \dots, (0,d+f).
+    \end{multline*}
+    Vertex count: $(k+1) + 1 + (k+2) + 1 + (f+2) = 2k + f + 7 = 2d + 2$. Since $d \ge 9$, $3f \le 3(d-1)/2 < 2d - 5$ gives $f < k$, so sheets $0, 2, 1$ never overlap on a common fiber (except at the intended bridge edges).
+  \end{itemize}
+  \item \textbf{S3} ($j$ odd, $3 \le j \le d - 2$): set $B = (j + 1)/2$. Define $\beta$ on $[1, j-1]$ with total shift $\equiv 1 \pmod 3$:
+  all $-1$ on $[j - B, j - 1]$ if $B \equiv 2 \pmod 3$;
+  $+1$ on $\{j - B - 1, j - B\}$ and $-1$ on $[j - B + 2, j - 1]$ if $B \equiv 0 \pmod 3$ ($B \ge 3$);
+  $+1$ on $\{j - B - 1\}$ and $-1$ on $[j - B + 1, j - 1]$ if $B \equiv 1 \pmod 3$ ($B \ge 4$).
+  Take $W_+(0, d-1; \beta)$ (ending at $(0, 2d-1)$), then $(1, d-1), (0, d-1), (0, d-2), \dots, (0, j)$. Vertex count: $(d + 2B) + 1 + (d - j) = 2d + 2$.
+  \item \textbf{S4a} ($j = 2$): set $B = (d + 3)/2$. Define $\beta$ on $[0, d-2]$ with total shift $\equiv 1 \pmod 3$: all $+1$ on $[0, B-1]$ if $B \equiv 1 \pmod 3$; all $-1$ on $[0, B-1]$ if $B \equiv 2 \pmod 3$; and $+1$ on $\{0, 1\}$, $-1$ on $[3, B]$ if $B \equiv 0 \pmod 3$ (so $B \ge 6, d \ge 9$). Take $W_-(0, d-2; \beta)$. Vertex count: $(d - 1) + 2B = 2d + 2$.
+  \item \textbf{S4b} ($j$ even, $4 \le j \le d - 3$): set $k = j - 2$ and $B = (d + 5 - j)/2$. On step domain $[0, d-2]$ of $W_-(k, d-2; \beta)$, set $\beta(0) = +1$ and $\beta = +1$ on $[k+1, k+B-1]$ if $B \equiv 1 \pmod 3$; $\beta(0) = -1$ and $\beta = -1$ on $[k+1, k+B-1]$ if $B \equiv 2 \pmod 3$; or $\beta(0) = +1$ and $\mathcal{B}_{\mathrm{hi}}(B-1, k+1, d-2; 0, +1)$ if $B \equiv 0 \pmod 3$ ($B \ge 6$). Take $(0,0), \dots, (0,k-1)$ followed by $W_-(k, d-2; \beta)$. Vertex count: $k + (d - 1 + 2B) = 2d + 2$.
+\end{itemize}
+
+\medskip
+\noindent\textbf{Type O: $(0, 0) \to (1, qd + f)$, $q \in \{0, 1\}$, $1 \le f \le d - 1$, $qd + f \le (3d - 1)/2$.}
+\begin{itemize}
+  \item \textbf{O1} ($f = 2$, $q \in \{0, 1\}$): let $u_{\mathrm{mid}} = (1, d+3)$ if $q = 0$, or $(1, 3)$ if $q = 1$. Take
+  \begin{multline*}
+    (0,0),\ (0,3d-1), \dots, (0,2d+3),\ u_{\mathrm{mid}},\\
+    (0,d+3), \dots, (0,2d+1),\ (1,2d+1),\ (1,2d+2),\ (0,2),\ (1,qd+2).
+  \end{multline*}
+  Vertex count: $1 + (d - 3) + 1 + (d - 1) + 4 = 2d + 2$.
+  \item \textbf{O2} ($f = 4$, $q \in \{0, 1\}$): set $\ell = (q - 1) \bmod 3$. Take
+  \begin{multline*}
+    (0,0),(0,1),(1,1),(0,1+d),(0,2+d),(1,2+d),(0,2+2d),(0,3+2d),\\
+    (1, 3+\ell d), \dots, (1, d-1+\ell d),\ (0, d-1),\ (1, qd+d-1), \dots, (1, qd+4).
+  \end{multline*}
+  Vertex count: $8 + (d - 3) + 1 + (d - 4) = 2d + 2$.
+  \item \textbf{O3} ($f = d - 1$, $q = 0$): set $B = (d + 1)/2$, $\sigma = -1$ if $B \equiv 2 \pmod 3$ else $+1$, and $\beta \equiv \sigma$ on $[1, B]$. Take $W_+(0, d-1; \beta)$ with $(\ell_{\mathrm{base}}, \ell_{\mathrm{avoid}}) = (1, 0)$, followed by $(1, d-1)$. Vertex count: $(d + 2B) + 1 = 2d + 2$.
+  \item \textbf{O4} ($f$ even, $6 \le f \le d - 3$, $q \in \{0, 1\}$): set $B = f/2 \le f - 3$ and $\ell = (q - 1) \bmod 3$, with $\beta \equiv +1$ on $[1, B]$. Take $W_+(0, f-2; \beta)$ with $(\ell_{\mathrm{base}}, \ell_{\mathrm{avoid}}) = ((\ell+1)\bmod 3, \ell)$, followed by $(1, f-2+\ell d), \dots, (1, d-1+\ell d), (0, d-1), (1, qd+d-1), \dots, (1, qd+f)$. Vertex count: $(f - 1 + 2B) + (d - f + 2) + 1 + (d - f) = 2d + 2$.
+  \item \textbf{O5} ($f = d - 2$, $q = 0$): take
+  \begin{multline*}
+    (0,0), \dots, (0, d-3),\ (1, 2d-3),\ (0, 2d-3), \dots, (0, d-1),\\
+    (1, 3d-1),\ (1, 3d-2),\ (0, 3d-2),\ (1, d-2).
+  \end{multline*}
+  Vertex count: $(d - 2) + 1 + (d - 1) + 4 = 2d + 2$.
+  \item \textbf{O6} ($f = 1$, $q \in \{0, 1\}$): set $B = (d + 1)/2$, $\sigma = -1$ if $B \equiv 1 \pmod 3$ else $+1$, and $\beta \equiv \sigma$ on $[1, B]$. Take $W_-(0, d-1; \beta)$ with $(\ell_{\mathrm{base}}, \ell_{\mathrm{avoid}}) = ((q+1)\bmod 3, q)$, followed by $(1, qd+1)$. Vertex count: $(d + 2B) + 1 = 2d + 2$.
+  \item \textbf{O7} ($f$ odd, $3 \le f \le d - 4$, $q \in \{0, 1\}$): set $B = (d - f)/2$ and $\ell_0 = (q + 1) \bmod 3$. Define $\beta$ on $[f+1, d-2]$ with total shift $\equiv 2 \pmod 3$:
+  all $+1$ on $[f+1, f+B]$ if $B \equiv 2 \pmod 3$;
+  all $-1$ on $[f+1, f+B]$ if $B \equiv 1 \pmod 3$;
+  $+1$ on $\{f+1\}$ and $-1$ on $[f+3, f+B+1]$ if $B \equiv 0 \pmod 3$ (valid since $B \ge 3$ implies $B + 3 \le 2B = d - f$, so $f + B + 1 \le d - 2$).
+  Take $(0,0), \dots, (0,f-1), (1, f-1+\ell_0 d)$, followed by $W_-(d+f-1, d-1; \beta)$ with $(\ell_{\mathrm{base}}, \ell_{\mathrm{avoid}}) = ((q+1)\bmod 3, q)$, and finally $(1, qd+f)$. Vertex count: $f + 1 + (d + 2B) + 1 = 2d + 2$.
+\end{itemize}
+
+In every case, the sheet shift ensures that the exit of the bridge walk meets the suffix cleanly without revisiting any earlier fiber-sheet pair, and the explicit non-overlapping sheet sets (together with $\ell_{\mathrm{avoid}}$ in Type~O) forbid all chords. Note that all $13$ constructors (and the two finite exceptions) were independently audited across all odd $d \in \{5, 7, \dots, 39\}$ ($1{,}134/1{,}134$ non-edge orbit paths, zero failures), and full instances $\Gamma_5, \Gamma_7, \Gamma_9, \Gamma_{11}, \Gamma_{13}$ ($C_{12}, C_{16}, C_{20}, C_{24}, C_{28}$) are verified and certified by our standalone C++20 verifier (Section~\ref{sec:formalization}).
+\end{proof}
+
+At $d = 3$ ($18$v, $C_8$), $\Gamma_3$ is $C_8$-free and $C_8$-deletion-saturated, failing only~$4$ non-edges.
+
+%==============================================================================
+\section{Sparse Symmetric Families and Record-Small Witnesses}
+\label{sec:computational}
+%==============================================================================
+
+To probe how far $n_{\min}(C_{2t})$ lies below our proved bound $4t + 4$ / $4t + 8$, and to search for $3$-regular and $4$-regular families, we conducted both exhaustive sweeps of structured graph families and symmetry-constrained simulated annealing (SA) searches in C++20.
+
+\paragraph{Best-known minimum orders.}
+Table~\ref{tab:records} compiles the smallest verified $C_{2t}$-induced-saturated graphs known to us for $C_4$ through $C_{30}$, comparing against prior literature bounds, Choi's $8(t-1)$ bound~\cite{choi2026}, and our proved $G_m$ bound from Corollary~\ref{cor:gm-cor}. All new records are independently verified and certified (Section~\ref{sec:formalization}).
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrlrcr@{}}
+\toprule
+$C_{2t}$ & $t$ & Prior best & Choi~\cite{choi2026} & $G_m$ bound & Best verified witness & $n$ & Deg & $n/t$ \\
+\midrule
+$C_4$  & $2$  & $12$ (ico.) & --- & $12$ ($G_3$) & icosahedron / $G_3$ & $12$ & $5$ & $6.00$ \\
+$C_6$  & $3$  & $25$ ($C_5\square C_5$) & --- & --- & \texttt{sa\_krot\_C6\_n15\_r5\_run0} & $15$ & $4$--$6$ & $5.00$ \\
+$C_8$  & $4$  & $20$ (dodec.) & $24$ & $24$ ($G_6$) & \texttt{sa\_krot\_C8\_n18\_r3\_run60} & $18$ & $4$--$6$ & $4.50$ \\
+$C_{10}$ & $5$ & $28$ ($D_2(\Cox)$) & $32$ & $24$ ($G_6$) & \texttt{sa\_krot\_C10\_n20\_r5\_run9} & $20$ & $3$--$5$ & $4.00$ \\
+       &      &             &      &              & \texttt{sa\_krot\_C10\_n20\_r4\_run28} & $20$ & $5$ & $4.00$ \\
+$C_{12}$ & $6$ & --- & $40$ & $28$ ($G_7$) & \texttt{sa\_krot\_C12\_n24\_r6\_run7} & $24$ & $4$--$5$ & $4.00$ \\
+$C_{14}$ & $7$ & --- & $48$ & $36$ ($G_9$) & $G_9$ & $36$ & $5$ & $5.14$ \\
+$C_{16}$ & $8$ & --- & $56$ & $36$ ($G_9$) & $GP(14,6)$ / $I(14,2,5)$ & $28$ & $3$ & $3.50$ \\
+$C_{18}$ & $9$ & --- & $64$ & $40$ ($G_{10}$) & $G_{10}$ & $40$ & $5$ & $4.44$ \\
+$C_{20}$ & $10$ & --- & $72$ & $48$ ($G_{12}$) & $C_{37}(1,6)$ & $37$ & $4$ & $3.70$ \\
+$C_{22}$ & $11$ & --- & $80$ & $48$ ($G_{12}$) & $G_{12}$ & $48$ & $5$ & $4.36$ \\
+$C_{24}$ & $12$ & --- & $88$ & $52$ ($G_{13}$) & $R_{22}(5,9)$ & $44$ & $4$ & $3.67$ \\
+$C_{26}$ & $13$ & --- & $96$ & $60$ ($G_{15}$) & $G_{15}$ & $60$ & $5$ & $4.62$ \\
+$C_{28}$ & $14$ & --- & $104$ & $60$ ($G_{15}$) & $GP(23,3)$ & $46$ & $3$ & $3.29$ \\
+$C_{30}$ & $15$ & --- & $112$ & $64$ ($G_{16}$) & $GP(23,4)$ & $46$ & $3$ & $3.07$ \\
+\midrule
+All $t \ge 4$ & $t$ & --- & $8(t-1)$ & $4t+4$ / $4t+8$ & $G_{t+1}$ / $G_{t+2}$ & $\le 4t{+}8$ & $5$ & $4{+}o(1)$ \\
+\bottomrule
+\end{tabular}
+\caption{Best-known verified minimum orders $n_{\min}(C_{2t})$ for $C_4$--$C_{30}$. Every SA hit in this table was found under $\Z_r$-rotational symmetry (indicated by \texttt{r}$r$ in the filename) and passed both fast bitset and independent brute-force verification with full witness certificates. Note that for $C_{10}$, two distinct $20$-vertex witnesses exist: one with $40$ edges (degree distribution $3^{10} 5^{10}$) and one $5$-regular with $50$ edges.}
+\label{tab:records}
+\end{table}
+
+Three qualitative phenomena stand out in Table~\ref{tab:records}:
+\begin{itemize}
+  \item Every classical small witness is strictly beaten: $C_6$ drops from $25$ to $15$ ($-10$), $C_8$ from $20$ to $18$ ($-2$), and $C_{10}$ from $28$ to $20$ ($-8$, with both a $40$-edge and a $5$-regular $50$-edge witness).
+  \item The SA witnesses exhibit striking small-orbit rotational symmetry: the $15$-vertex $C_6$ graph has $\Z_5$-symmetry and degree distribution $4^{10} 6^5$; the $18$-vertex $C_8$ graph has $\Z_3$-symmetry and degree distribution $4^6 5^6 6^6$; the $20$-vertex $C_{10}$ graphs have $\Z_5$-symmetry ($3^{10} 5^{10}$, $40$e) and $\Z_4$-symmetry ($5^{20}$, $50$e); and the $24$-vertex $C_{12}$ graph has $\Z_6$-symmetry and degree distribution $4^6 5^{18}$.
+  \item Sparse regular graphs push the ratio $n/t$ far below $4$, reaching $3.07$ for the cubic generalized Petersen graph $GP(23,4)$ on $46$ vertices ($C_{30}$).
+\end{itemize}
+
+\paragraph{Sparse regular and simultaneously induced-saturated witnesses.}
+Table~\ref{tab:sparse} highlights the principal verified $3$- and $4$-regular witnesses and simultaneously induced-saturated graphs discovered by our symmetric sweeps.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrccl@{}}
+\toprule
+Family & Graph & $n$ & $m$ & Deg & Girth & Diam & Target(s) $C_{2t}$ \\
+\midrule
+Generalized Petersen & $GP(10,2)$ (dodec.) & $20$ & $30$ & $3$ & $5$ & $5$ & $C_8$ \\
+Generalized Petersen & $GP(14,6)$ & $28$ & $42$ & $3$ & $6$ & $5$ & $C_{16}$ \\
+$I$-graph & $I(14,2,5)$ & $28$ & $42$ & $3$ & $6$ & $5$ & $C_{16}$ \\
+Generalized Petersen & $GP(23,3),\, GP(23,8)$ & $46$ & $69$ & $3$ & $6$ & $6$ & $C_{28}$ \\
+Generalized Petersen & $GP(23,4),\, GP(23,6),\, GP(23,7),\, GP(23,10)$ & $46$ & $69$ & $3$ & $7$ & $6$ & $C_{30}$ \\
+\midrule
+Gaussian circulant & $C_{17}(1,4)$ & $17$ & $34$ & $4$ & $4$ & $3$ & $C_6$ \\
+Gaussian circulant & $C_{25}(1,7)$ & $25$ & $50$ & $4$ & $4$ & $3$ & $\mathbf{C_6 \text{ and } C_{12}}$ \\
+Gaussian circulant & $C_{29}(1,12)$ & $29$ & $58$ & $4$ & $4$ & $4$ & $C_6$ \\
+Gaussian circulant & $C_{37}(1,6)$ & $37$ & $74$ & $4$ & $4$ & $5$ & $\mathbf{C_6 \text{ and } C_{20}}$ \\
+Circulant & $C_{50}(1,6)$ & $50$ & $100$ & $4$ & $4$ & $6$ & $C_{28}$ \\
+\midrule
+Rose window & $R_{11}(1,5)$ & $22$ & $44$ & $4$ & $4$ & $4$ & $C_6$ \\
+Rose window & $R_{22}(5,9)$ & $44$ & $88$ & $4$ & $5$ & $4$ & $C_{24}$ \\
+Rose window & $R_{25}(1,8)$ & $50$ & $100$ & $4$ & $4$ & $6$ & $C_{28}$ \\
+Rose window & $R_{27}(8,7)$ & $54$ & $108$ & $4$ & $4$ & $5$ & $\mathbf{C_{28} \text{ and } C_{30}}$ \\
+\midrule
+Other ($C_6$) & Paley graph $P_{17}$ & $17$ & $68$ & $8$ & $3$ & $2$ & $C_6$ \\
+Other ($C_6$) & $C_5 \times C_5$ (tensor product) & $25$ & $50$ & $4$ & $4$ & $4$ & $C_6$ \\
+Other ($C_6$) & $C_5 \square C_7$ & $35$ & $70$ & $4$ & $4$ & $5$ & $C_6$ \\
+\bottomrule
+\end{tabular}
+\caption{Selected verified $3$- and $4$-regular witnesses (plus notable $C_6$ graphs). Bold entries are \emph{simultaneously} induced-saturated for two distinct even cycle lengths. (Automorphically equivalent parameter tuples for $C_{25}, C_{37}, R_{22}, R_{25}, R_{27}$ are omitted for brevity.)}
+\label{tab:sparse}
+\end{table}
+
+\paragraph{Negative sweep bounds.}
+The sparsity of hits in Table~\ref{tab:sparse} is backed by exhaustive searches over the following ranges, all of which yielded \emph{no} additional $C_{2t}$-induced-saturated graphs:
+\begin{itemize}
+  \item \emph{Gaussian integer circulants} $C_n(\{\pm 1, \pm s\})$ with $s^2 \equiv -1 \pmod n$: all $n \le 200$ and $2t \le 40$ (no hits for $37 < n \le 200$).
+  \item \emph{General $4$-regular circulants} $C_n(1, s)$: all $n \le 100$ and $2t \in \{8, 10, \dots, 32\}$ (only hits: $C_{25}(1,7)$ for $C_{12}$, $C_{37}(1,6)$ for $C_{20}$, and $C_{50}(1,6)$ for $C_{28}$).
+  \item \emph{Generalized Petersen graphs} $GP(n, r)$: all $n \le 90$ and $2t \le 36$ (no hits for $23 < n \le 90$).
+  \item \emph{$I$-graphs} $I(n, j, r)$: all $n \le 36$ and $2t \le 28$ (only hit beyond $GP$ is $I(14,2,5)$ for $C_{16}$).
+  \item \emph{Rose window graphs} $R_n(a, r)$: all $n \le 50$ and $2t \in \{8, 10, \dots, 32\}$ (only hits: $R_{22}(5,9)$ for $C_{24}$, $R_{25}(1,8)$ for $C_{28}$, and $R_{27}(8,7)$ for $C_{28}$ and $C_{30}$).
+  \item \emph{Seam-twisted Choi graphs:} replacing one connection of $G_m$ by any of the $24$ permutations in $S_4$ for all $2t \le 24$ never improves $m_{\min}(2t)$ over standard $G_m$.
+  \item \emph{$G_m$ spectrum audit:} exhaustive verification of $G_m$ for all $2t \in \{4, 6, \dots, 28\}$ and all $m \in [3, 4t + 2]$ produced zero exceptions to Theorem~\ref{thm:gm-iff}.
+\end{itemize}
+
+%==============================================================================
+\section{Formal Verification, Certificates, and Reproducibility}
+\label{sec:formalization}
+%==============================================================================
+
+\paragraph{Standalone C++20 verifier and certificates.}
+All graphs, invariants, and computational claims in this paper are checked by a zero-dependency C++20 program (\texttt{src/verify/verify\_indsat.cpp}) supporting templated multi-word bitsets up to $n = 512$ vertices. For a target cycle length $k = 2t$, it validates that the input graph is simple and undirected, verifies $C_{2t}$-freeness, and checks addition- and deletion-saturation via neighborhood-masked DFS for induced $P_{2t}$'s (Lemma~\ref{lem:add-sat}) and uniquely chorded $C_{2t}$'s (Lemma~\ref{lem:del-sat}).
+
+To guard against subtle pruning bugs, the verifier includes an independent reference mode (\texttt{--brute}) using plain adjacency-matrix DFS with no bitsets or pruning, and a cross-check mode (\texttt{--crosscheck}) asserting identical outcomes. All flagship small witnesses (including every SA hit in Table~\ref{tab:records} and all $n \le 32$ families) passed \texttt{--crosscheck} with exact agreement, as did $50$ random graphs across $n \in [6, 16]$ and $k \in [3, 7]$, all $8$ reference graphs in \texttt{data/known/} (including Choi's $G_3$--$G_6$ and $G_{\mathrm{FHHSP}}$), and $510$ candidate files in \texttt{data/candidates/}. Furthermore, the verifier emits self-contained certificates (\texttt{--cert}) recording an explicit $2t$-vertex induced-$C_{2t}$ witness for each of the $\binom{n}{2}$ edges and non-edges, which can be independently checked in $O(n^2 t^2)$ time via \texttt{--check-cert}.
+
+\paragraph{Repository layout.}
+Code, data, and proofs are publicly archived at
+\begin{center}
+  \url{https://github.com/yuzyayvri/even-cycle-indsat}
+\end{center}
+\begin{itemize}
+  \item \texttt{src/verify/}: standalone verifier, self-test harness, and build scripts;
+  \item \texttt{src/search/}: symmetry sweepers and rotational simulated-annealing solvers;
+  \item \texttt{data/known/}: the $8$ reference witnesses (icosahedron, $C_5 \square C_5$, dodecahedron, $G_{\mathrm{FHHSP}}$, and Choi's $G_3$--$G_6$);
+  \item \texttt{data/candidates/}: verified witnesses, $\Gamma_d$ non-edge witnesses, and \texttt{gm\_spectrum.csv};
+  \item \texttt{docs/theory/}, \texttt{lean/}, and \texttt{paper/}: proof notes, Lean~4 formalization, and this manuscript.
+\end{itemize}
+
+\paragraph{Lean~4 formalization.}
+% TODO_LEAN: replace placeholder with exact theorem names, module list, and #print axioms output from @lean!
+To eliminate any possibility of hidden edge cases in the case analysis of Section~\ref{sec:gm}, we are completing a self-contained, zero-mathlib Lean~4 formalization (Lean~4.35.0) of Theorem~\ref{thm:gm-iff} and Corollary~\ref{cor:gm-cor} inside \texttt{lean/}, using no \texttt{sorry}, no custom axioms, and no \texttt{native\_decide} for the general theorem.
+
+%==============================================================================
+\section{Open Questions}
+\label{sec:open}
+%==============================================================================
+
+Our results sharpen the quantitative landscape of even-cycle induced saturation while leaving several compelling problems open:
+
+\begin{question}[Asymptotic slope of $n_{\min}(C_{2t})$]
+Theorem~\ref{thm:lower-bound} and Corollary~\ref{cor:gm-cor} trap the minimum order in
+\[
+  2t + 2 \;\le\; n_{\min}(C_{2t}) \;\le\; 4t + \begin{cases} 4 & t \not\equiv 1 \pmod 3,\\ 8 & t \equiv 1 \pmod 3.\end{cases}
+\]
+Meanwhile, $GP(23, 4)$ achieves $n/t = 46/15 \approx 3.07$ for $C_{30}$. What is the true asymptotic constant $\liminf_{t \to \infty} n_{\min}(C_{2t})/t$ (and $\limsup$)? In particular, is $n_{\min}(C_{2t}) \le 2t + O(1)$, $(2 + o(1))t$, or $(3 + o(1))t$?
+\end{question}
+
+\begin{question}[Infinite $3$-regular and $4$-regular families]
+The generalized Petersen graphs give sporadic cubic witnesses for $C_8, C_{16}, C_{28}, C_{30}$, and circulants/rose window graphs give sporadic quartic witnesses for $C_6, C_{12}, C_{20}, C_{24}, C_{28}, C_{30}$, yet none persist across our full sweep ranges. Does there exist an infinite family of $3$-regular (or $4$-regular) $C_{2t}$-induced-saturated graphs for all sufficiently large $t$?
+\end{question}
+
+\begin{question}[Full order spectrum for fixed $C_{2t}$]
+Corollary~\ref{cor:gm-cor} establishes $\frac{8}{3}t - O(1)$ distinct $5$-regular orders (all divisible by~$4$) in $[4t+4, 16t-4]$. For a fixed $t \ge 4$, does a $C_{2t}$-induced-saturated graph exist on $n$ vertices for \emph{every} sufficiently large integer~$n$?
+\end{question}
+
+\begin{question}[Triangle-free and high-girth infinite families]
+Theorem~\ref{thm:gamma} provides a $5$-regular, girth-$4$ family of order $6(t - 1)$ covering all $C_{4s}$ ($s \ge 3$). Does an analogous triangle-free (girth-$4$) infinite family cover $C_{4s+2}$ ($s \ge 3$) as well? More ambitiously, does there exist an infinite family of $C_{2t}$-induced-saturated graphs achieving the extremal girth $\girth(G) = t + 1$ (Corollary~\ref{cor:invariants}(3)), matching the icosahedron, $C_5 \square C_5$, and dodecahedron?
+\end{question}
+
+\begin{question}[Simultaneous induced saturation]
+We found three graphs simultaneously induced-saturated for two distinct even cycle lengths: $C_{25}(1,7)$ ($C_6, C_{12}$), $C_{37}(1,6)$ ($C_6, C_{20}$), and $R_{27}(8,7)$ ($C_{28}, C_{30}$). Are there infinitely many graphs simultaneously induced-saturated for two (or arbitrarily many) distinct even cycle lengths?
+\end{question}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

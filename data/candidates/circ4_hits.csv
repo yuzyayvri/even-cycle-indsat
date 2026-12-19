@@ -1,0 +1,4 @@
+type,k,n,s,diam
+GAUSS,12,25,7,3
+GAUSS,20,37,6,5
+CIRC4,28,50,6,6
