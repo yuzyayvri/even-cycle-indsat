@@ -1,0 +1,35 @@
+# Dodecahedron (20 vertices, 30 edges, 3-regular)
+# Target: C8-induced-saturated (k=8, t=4)
+# Provenance: Fan-Hajebi-Hajebi-Spirkl arXiv:2505.24100 Obs. 1.5
+# Note: Generalized Petersen graph GP(10,2); beats Choi G3 (24v, 5-regular) in both order and degree
+20 30
+0 1
+0 4
+0 5
+1 2
+1 6
+2 3
+2 7
+3 4
+3 8
+4 9
+5 10
+5 11
+6 11
+6 12
+7 12
+7 13
+8 13
+8 14
+9 10
+9 14
+10 15
+11 16
+12 17
+13 18
+14 19
+15 16
+15 19
+16 17
+17 18
+18 19
