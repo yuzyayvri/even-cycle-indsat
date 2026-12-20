@@ -12,14 +12,16 @@ A finite simple graph $G$ is $H$-induced-saturated if $G$ contains no induced co
 | Result | Family / Graph | Target | Order | Degree / Girth | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Characterization of $G_m$ | Generalized Choi block-ring $G_m$ | $C_{2t}$, $t \ge 4$ | $4m$ ($4t+4$ or $4t+8$ min.) | $5$-regular, girth $3$ | Proved; formalized in Lean 4 |
-| Girth-$4$ infinite family | $\Gamma_d = \mathrm{Cay}(\mathbb{Z}_2 \times \mathbb{Z}_{3d}, S) \cong \mathrm{Cay}(D_{3d}, S')$ | $C_{2d+2}$, odd $d \ge 5$ | $6d = 6(t-1)$ | $5$-regular, girth $4$ | Proved; $d \le 13$ certified |
+| Girth-$4$ infinite family | $`\Gamma_d = \mathrm{Cay}(\mathbb{Z}_2 \times \mathbb{Z}_{3d}, S) \cong \mathrm{Cay}(D_{3d}, S')`$ | $C_{2d+2}$, odd $d \ge 5$ | $6d = 6(t-1)$ | $5$-regular, girth $4$ | Proved; $d \le 13$ certified |
 | Elementary lower bound | General $C_{2t}$-induced-saturated graph | $C_{2t}$, $t \ge 3$ | $n \ge 2t + 2$ | — | Proved |
 | $C_{10}$ identification | $G_{\mathrm{FHHSP}}$ (`arXiv:2505.24100`) | $C_{10}$ | $28$ | $6$-regular, girth $3$ | Identified as $D_2(\mathrm{Coxeter})$ |
 | Small-order witnesses | Symmetric / simulated-annealing graphs | $C_6$–$C_{30}$ | see `paper/main.pdf` | $3$-, $4$-, $5$-regular | Certified in `data/candidates/` |
 
 Exact characterization of $G_m$ (`IndSat.Gm.gm_induced_saturated_iff` in `lean/MainTheorem.lean`): for all $t \ge 4$ and $m \ge 3$,
 
-$$G_m \text{ is } C_{2t}\text{-induced-saturated} \iff t + 1 \le m \le 4t - 1 \;\land\; \neg\bigl(m \le 2t \;\land\; m \equiv 2t \pmod 3\bigr).$$
+```math
+G_m \text{ is } C_{2t}\text{-induced-saturated} \iff t + 1 \le m \le 4t - 1 \;\land\; \neg\bigl(m \le 2t \;\land\; m \equiv 2t \pmod 3\bigr).
+```
 
 This sharpens Choi's $8(t-1)$ upper bound to $4t + 4$ for $t \not\equiv 1 \pmod 3$ and $4t + 8$ for $t \equiv 1 \pmod 3$, and yields a linear spectrum of $5$-regular orders in $[4t+4, 16t-4]$.
 
