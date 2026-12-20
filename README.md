@@ -5,27 +5,27 @@
 
 Companion code, verified graph data, Lean 4 formalization, and LaTeX manuscript for [*Sharpening Bounds, Order Spectra, and Sparse Families for Even-Cycle Induced Saturation*](https://doi.org/10.5281/zenodo.25437991) (preprint DOI: [`10.5281/zenodo.25437991`](https://doi.org/10.5281/zenodo.25437991), software archive DOI: [`10.5281/zenodo.25437091`](https://doi.org/10.5281/zenodo.25437091), PDF in [`paper/main.pdf`](paper/main.pdf)) by Alistaire Lao, building on Ilkyoo Choi (`arXiv:2608.24202`) and Fan–Hajebi–Hajebi–Spirkl (`arXiv:2505.24100`).
 
-A finite simple graph $G$ is $H$-induced-saturated if $G$ contains no induced copy of $H$, while adding any non-edge or deleting any edge creates at least one induced copy of $H$.
+A finite simple graph *G* is *H*-induced-saturated if *G* contains no induced copy of *H*, while adding any non-edge or deleting any edge creates at least one induced copy of *H*.
 
 ## Main Results
 
 | Result | Family / Graph | Target | Order | Degree / Girth | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Characterization of $G_m$ | Generalized Choi block-ring $G_m$ | $C_{2t}$, $t \ge 4$ | $4m$ ($4t+4$ or $4t+8$ min.) | $5$-regular, girth $3$ | Proved; formalized in Lean 4 |
-| Girth-$4$ infinite family | $`\Gamma_d = \mathrm{Cay}(\mathbb{Z}_2 \times \mathbb{Z}_{3d}, S) \cong \mathrm{Cay}(D_{3d}, S')`$ | $C_{2d+2}$, odd $d \ge 5$ | $6d = 6(t-1)$ | $5$-regular, girth $4$ | Proved; $d \le 13$ certified |
-| Elementary lower bound | General $C_{2t}$-induced-saturated graph | $C_{2t}$, $t \ge 3$ | $n \ge 2t + 2$ | — | Proved |
-| $C_{10}$ identification | $G_{\mathrm{FHHSP}}$ (`arXiv:2505.24100`) | $C_{10}$ | $28$ | $6$-regular, girth $3$ | Identified as $D_2(\mathrm{Coxeter})$ |
-| Small-order witnesses | Symmetric / simulated-annealing graphs | $C_6$–$C_{30}$ | see `paper/main.pdf` | $3$-, $4$-, $5$-regular | Certified in `data/candidates/` |
+| Characterization of *G*<sub>*m*</sub> | Generalized Choi block-ring *G*<sub>*m*</sub> | *C*<sub>2*t*</sub>, *t* ≥ 4 | 4*m* (4*t* + 4 or 4*t* + 8 min.) | 5-regular, girth 3 | Proved; formalized in Lean 4 |
+| Girth-4 infinite family | Γ<sub>*d*</sub> = Cay(ℤ<sub>2</sub> × ℤ<sub>3*d*</sub>, *S*) ≅ Cay(*D*<sub>3*d*</sub>, *S*′) | *C*<sub>2*d*+2</sub>, odd *d* ≥ 5 | 6*d* = 6(*t* − 1) | 5-regular, girth 4 | Proved; *d* ≤ 13 certified |
+| Elementary lower bound | General *C*<sub>2*t*</sub>-induced-saturated graph | *C*<sub>2*t*</sub>, *t* ≥ 3 | *n* ≥ 2*t* + 2 | — | Proved |
+| *C*<sub>10</sub> identification | *G*<sub>FHHSP</sub> (`arXiv:2505.24100`) | *C*<sub>10</sub> | 28 | 6-regular, girth 3 | Identified as *D*<sub>2</sub>(Coxeter) |
+| Small-order witnesses | Symmetric / simulated-annealing graphs | *C*<sub>6</sub>–*C*<sub>30</sub> | see `paper/main.pdf` | 3-, 4-, 5-regular | Certified in `data/candidates/` |
 
-Exact characterization of $G_m$ (`IndSat.Gm.gm_induced_saturated_iff` in `lean/MainTheorem.lean`): for all $t \ge 4$ and $m \ge 3$,
+Exact characterization of *G*<sub>*m*</sub> (`IndSat.Gm.gm_induced_saturated_iff` in `lean/MainTheorem.lean`): for all *t* ≥ 4 and *m* ≥ 3,
 
 ```math
 G_m \text{ is } C_{2t}\text{-induced-saturated} \iff t + 1 \le m \le 4t - 1 \;\land\; \neg\bigl(m \le 2t \;\land\; m \equiv 2t \pmod 3\bigr).
 ```
 
-This sharpens Choi's $8(t-1)$ upper bound to $4t + 4$ for $t \not\equiv 1 \pmod 3$ and $4t + 8$ for $t \equiv 1 \pmod 3$, and yields a linear spectrum of $5$-regular orders in $[4t+4, 16t-4]$.
+This sharpens Choi's 8(*t* − 1) upper bound to 4*t* + 4 for *t* ≢ 1 (mod 3) and 4*t* + 8 for *t* ≡ 1 (mod 3), and yields a linear spectrum of 5-regular orders in [4*t* + 4, 16*t* − 4].
 
-Notable verified small witnesses in `data/candidates/` include $C_6$ on $15$ vertices, $C_8$ on $18$ vertices, $C_{10}$ on $20$ vertices (both $40$ edges and a $5$-regular graph on $50$ edges), $C_{12}$ on $24$ vertices, cubic $C_{16}$ on $28$ vertices ($\mathrm{GP}(14,6)$), $4$-regular $C_{20}$ on $37$ vertices ($C_{37}(1,6)$), $4$-regular $C_{24}$ on $44$ vertices ($R_{22}(5,9)$), and cubic $C_{28}, C_{30}$ on $46$ vertices ($\mathrm{GP}(23,3)$, $\mathrm{GP}(23,4)$).
+Notable verified small witnesses in `data/candidates/` include *C*<sub>6</sub> on 15 vertices, *C*<sub>8</sub> on 18 vertices, *C*<sub>10</sub> on 20 vertices (both 40 edges and a 5-regular graph on 50 edges), *C*<sub>12</sub> on 24 vertices, cubic *C*<sub>16</sub> on 28 vertices (GP(14, 6)), 4-regular *C*<sub>20</sub> on 37 vertices (*C*<sub>37</sub>(1, 6)), 4-regular *C*<sub>24</sub> on 44 vertices (*R*<sub>22</sub>(5, 9)), and cubic *C*<sub>28</sub>, *C*<sub>30</sub> on 46 vertices (GP(23, 3), GP(23, 4)).
 
 ## Repository Layout
 
