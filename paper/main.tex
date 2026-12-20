@@ -104,7 +104,7 @@ This paper addresses each of these questions with both exact theorems and certif
   We prove that for any finite cubic graph $H$ of girth at least~$7$, the distance-$2$ graph $D_2(H)$ is $6$-regular, $K_4$-free, and canonically isomorphic to the intersection graph of its own triangles (Proposition~\ref{prop:d2-selfdual}). We then identify the $28$-vertex $C_{10}$-induced-saturated graph from~\cite{fhhsp2025} as $D_2(\Cox)$, the distance-$2$ graph of the Coxeter graph~\cite{coxeter1983}.
 
   \item \textbf{A girth-$4$, $5$-regular family on $6(t-1)$ vertices (Theorem~\ref{thm:gamma}).}
-  We prove that for every odd integer $d \ge 5$, the vertex-transitive Cayley graph $\Gamma_d = \Cay(\Z_2 \times \Z_{3d}, S) \cong \Cay(D_{3d}, S')$ of order $6d$ is $5$-regular, triangle-free (girth~$4$), has diameter $(d+3)/2$, and is $C_{2d+2}$-induced-saturated. This covers all $C_{4s}$ ($s \ge 3$) at order $6(t-1)$, improving both order and girth over Choi's $G_{t-1}$.
+  We prove that for every odd integer $d \ge 5$, the vertex-transitive Cayley graph $\Gamma_d = \Cay(\Z_2 \times \Z_{3d}, S) \cong \Cay(D_{3d}, S')$ of order $6d$ is $5$-regular, triangle-free (girth~$4$), has diameter $(d+3)/2$, and is $C_{2d+2}$-induced-saturated. This covers all $C_{4s}$ ($s \ge 3$) at order $6(t-1)$, improving both order and girth over Choi's $G_{2t-2}$.
 
   \item \textbf{Sparse symmetric families and record-small witnesses (Section~\ref{sec:computational}).}
   Exhaustive sweeps of generalized Petersen graphs, $I$-graphs, circulants, Gaussian integer tori, rose window graphs, and Choi seam twists, together with symmetry-constrained simulated annealing, yield verified witnesses smaller than previous bounds for $C_6$ ($15$v), $C_8$ ($18$v), $C_{10}$ ($20$v, both $40$e and $5$-regular $50$e), $C_{12}$ ($24$v), $C_{16}$ ($28$v, $3$-regular $GP(14,6)$), $C_{20}$ ($37$v, $4$-regular $C_{37}(1,6)$), $C_{24}$ ($44$v, $4$-regular $R_{22}(5,9)$), $C_{28}$ ($46$v, $3$-regular $GP(23,3)$), and $C_{30}$ ($46$v, $3$-regular $GP(23,4)$). Three graphs are simultaneously induced-saturated for two distinct even cycle lengths: $C_{25}(1,7)$ ($C_6, C_{12}$), $C_{37}(1,6)$ ($C_6, C_{20}$), and $R_{27}(8,7)$ ($C_{28}, C_{30}$).
@@ -1047,12 +1047,12 @@ Every constructor below has $2d + 2$ vertices ($2d + 1$ edges), with all indices
   \begin{itemize}
     \item $(d, j) = (5, 7)$: $(0,0)$, $(0,1)$, $(1,1)$, $(0,11)$, $(0,10)$, $(0,9)$, $(1,4)$, $(0,4)$, $(0,3)$, $(1,8)$, $(1,7)$, $(0,7)$.
     \item $(d, j) = (7, 10)$: $(0,0)$, $(0,20)$, $(0,19)$, $(0,18)$, $(1,4)$, $(0,4)$, $(0,5)$, $(0,6)$, $(0,7)$, $(0,8)$, $(1,1)$, $(0,15)$, $(0,16)$, $(1,9)$, $(1,10)$, $(0,10)$.
-    \item $d \ge 9$: set $k = d - (f + 5)/2$ and take
+    \item $3f < 2d - 5$ (namely $(d,j) \in \{(5,6), (7,8)\}$ and all odd $d \ge 9$): set $k = d - (f + 5)/2$ and take
     \begin{multline*}
       (0,0), \dots, (0,k),\ (1,k),\ (0,k+2d), (0,k+2d-1), \dots, (0,2d-1),\\
       (1,d-1),\ (0,d-1), \dots, (0,d+f).
     \end{multline*}
-    Vertex count: $(k+1) + 1 + (k+2) + 1 + (f+2) = 2k + f + 7 = 2d + 2$. Since $d \ge 9$, $3f \le 3(d-1)/2 < 2d - 5$ gives $f < k$, so sheets $0, 2, 1$ never overlap on a common fiber (except at the intended bridge edges).
+    Vertex count: $(k+1) + 1 + (k+2) + 1 + (f+2) = 2k + f + 7 = 2d + 2$. The condition $3f < 2d - 5$ is equivalent to $f < k$ (for odd $d \ge 9$ it holds automatically since $3f \le 3(d-1)/2 < 2d - 5$, and for $d \in \{5, 7\}$ it holds whenever $f = 1$), so sheets $0, 2, 1$ never overlap on a common fiber (except at the intended bridge edges).
   \end{itemize}
   \item \textbf{S3} ($j$ odd, $3 \le j \le d - 2$): set $B = (j + 1)/2$. Define $\beta$ on $[1, j-1]$ with total shift $\equiv 1 \pmod 3$:
   all $-1$ on $[j - B, j - 1]$ if $B \equiv 2 \pmod 3$;

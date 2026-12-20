@@ -89,7 +89,7 @@ Thus $\Gamma_d$ consists of two disjoint $3d$-cycles (layers $b = 0$ and $b = 1$
 ### Theorem 3.1 (Complete Proof: $\Gamma_d$ is $C_{2d+2}$-Induced-Saturated for All Odd $d \ge 5$)
 For **every odd integer $d \ge 5$**, the $6d$-vertex, $15d$-edge, $5$-regular, **triangle-free (girth $4$)**, vertex-transitive Cayley graph $\Gamma_d = \mathrm{Cay}(\mathbb{Z}_2 \times \mathbb{Z}_{3d}, S) \cong \mathrm{Cay}(D_{3d}, S')$ is **$C_{2d+2}$-induced-saturated**.
 
-In particular, for every even $t = 2s \ge 6$ (setting $d = t - 1$), there exists a **girth-$4$, $5$-regular, vertex-transitive** $C_{2t}$-induced-saturated graph of order $6(t - 1)$ (strictly improving both order and girth compared to Choi's $8(t - 1)$, girth-$3$ construction $G_{t-1}$).
+In particular, for every even $t = 2s \ge 6$ (setting $d = t - 1$), there exists a **girth-$4$, $5$-regular, vertex-transitive** $C_{2t}$-induced-saturated graph of order $6(t - 1)$ (strictly improving both order and girth compared to Choi's $8(t - 1)$, girth-$3$ construction $G_{2t-2}$).
 
 *(Proof consists of Proposition 3.2 (Freeness), Proposition 3.3 (Deletion-saturation), and Proposition 3.4 (Addition-saturation) below.)*
 
@@ -184,9 +184,9 @@ Define the shift map $\mathcal{B}(B, \mathrm{lo}, \mathrm{hi}; \nu, \sigma, \tex
 - **S2 ($j = d + f$, $f$ odd, $1 \le f \le \frac{d-1}{2}$, plus finite $(5, 7)$):**
   - $(d, j) = (5, 7)$: $(0,0),(0,1),(1,1),(0,11),(0,10),(0,9),(1,4),(0,4),(0,3),(1,8),(1,7),(0,7)$.
   - $(d, j) = (7, 10)$: $(0,0),(0,20),(0,19),(0,18),(1,4),(0,4),(0,5),(0,6),(0,7),(0,8),(1,1),(0,15),(0,16),(1,9),(1,10),(0,10)$.
-  - All $d \ge 9$: let $k = d - (f + 5)/2$. Emit
+  - $3f < 2d - 5$ (namely $(d,j) \in \{(5,6), (7,8)\}$ and all odd $d \ge 9$): let $k = d - (f + 5)/2$. Emit
     $$(0,0), \dots, (0,k),\ (1,k),\ (0,k+2d), (0,k+2d-1), \dots, (0,2d-1),\ (1,d-1),\ (0,d-1), \dots, (0,d+f).$$
-    *Length:* $k + 2 + (k + 1) + 2 + (f + 1) = 2k + f + 6 = 2d + 1$. *(For $d \ge 9$, $3f \le \frac{3(d-1)}{2} < 2d - 5 \implies f < k$, so sheets $0, 2, 1$ are completely separated.)*
+    *Length:* $k + 2 + (k + 1) + 2 + (f + 1) = 2k + f + 6 = 2d + 1$. *(The condition $3f < 2d - 5$ is equivalent to $f < k$, so sheets $0, 2, 1$ are completely separated.)*
 - **S3 ($j$ odd, $3 \le j \le d - 2$):** Set $B = (j + 1)/2$. Place $B$ bridges in $[1, j-1]$ ending at sheet $1$ (with the final bridge entering sheet $2$, exiting sheet $1$, never sheet $0$):
   - $B \equiv 2 \pmod 3$: all $-1$ on $[j - B, j - 1]$;
   - $B \equiv 0 \pmod 3$ ($B \ge 3$): $+1$ on $\{j-B-1, j-B\}$, gap at $j-B+1$, $-1$ on $[j-B+2, j-1]$;
