@@ -8,6 +8,7 @@ authors:
     email: laoyuanalistaire@gmail.com
     orcid: "https://orcid.org/0009-0004-2414-6984"
 version: 1.0.0
+doi: 10.5281/zenodo.25437091
 date-released: 2026-12-20
 license: MIT
 repository-code: "https://github.com/yuzyayvri/even-cycle-indsat"

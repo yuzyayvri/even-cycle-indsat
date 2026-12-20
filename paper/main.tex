@@ -1207,10 +1207,11 @@ All graphs, invariants, and computational claims in this paper are checked by a 
 To guard against pruning bugs, the verifier includes an independent reference mode (\texttt{--brute}) using plain adjacency-matrix DFS with no bitsets or pruning, and a cross-check mode (\texttt{--crosscheck}) asserting identical outcomes. All small witnesses (including every simulated-annealing graph in Table~\ref{tab:records} and all $n \le 32$ families) passed \texttt{--crosscheck} with exact agreement, as did $50$ random graphs across $n \in [6, 16]$ and $k \in [3, 7]$, all $8$ reference graphs in \texttt{data/known/} (including Choi's $G_3$--$G_6$ and $G_{\mathrm{FHHSP}}$), and all $66$ curated graph files in \texttt{data/candidates/}. The verifier also emits certificates (\texttt{--cert}) recording an explicit $2t$-vertex induced-$C_{2t}$ witness for each of the $\binom{n}{2}$ edges and non-edges, checkable in $O(n^2 t^2)$ time via \texttt{--check-cert}.
 
 \paragraph{Repository layout.}
-Code, data, and proofs are archived at
+Code, data, and proofs are available at \url{https://github.com/yuzyayvri/even-cycle-indsat} and permanently archived on Zenodo at
 \begin{center}
-  \url{https://github.com/yuzyayvri/even-cycle-indsat}
+  \url{https://doi.org/10.5281/zenodo.25437091}
 \end{center}
+(version~\texttt{v1.0.0}, DOI \texttt{10.5281/zenodo.25437091}):
 \begin{itemize}
   \item \texttt{src/verify/}: C++20 verifier, self-test suite, and \texttt{Makefile};
   \item \texttt{src/search/}: symmetry sweepers, rotational simulated-annealing solvers, and \texttt{Makefile};

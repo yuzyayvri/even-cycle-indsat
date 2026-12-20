@@ -1,5 +1,7 @@
 # even-cycle-indsat
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25437091.svg)](https://doi.org/10.5281/zenodo.25437091)
+
 Companion code, verified graph data, Lean 4 formalization, and LaTeX manuscript for *Sharpening Bounds, Order Spectra, and Sparse Families for Even-Cycle Induced Saturation* by Alistaire Lao, building on Ilkyoo Choi (`arXiv:2608.24202`) and Fan–Hajebi–Hajebi–Spirkl (`arXiv:2505.24100`).
 
 A finite simple graph $G$ is $H$-induced-saturated if $G$ contains no induced copy of $H$, while adding any non-edge or deleting any edge creates at least one induced copy of $H$.
@@ -94,6 +96,7 @@ This compiles `paper/main.tex` and `paper/refs.bib` to `paper/main.pdf`.
   author = {Lao, Alistaire},
   title  = {Sharpening Bounds, Order Spectra, and Sparse Families for Even-Cycle Induced Saturation},
   year   = {2026},
-  url    = {https://github.com/yuzyayvri/even-cycle-indsat}
+  doi    = {10.5281/zenodo.25437091},
+  url    = {https://doi.org/10.5281/zenodo.25437091}
 }
 ```
