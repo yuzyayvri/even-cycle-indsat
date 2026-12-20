@@ -21,6 +21,12 @@ private theorem ne_of_block_gap {m : Nat} (hm : m ≥ 3) {i j : Nat} (hi : i < m
   · split at h2 <;> split at h <;> first | exact h2 h | omega
   · split at h3 <;> split at h <;> first | exact h3 h | omega
 
+private theorem adj_mkV_small_iff {m : Nat} (hm : m ≥ 3) {i j : Nat}
+    (hi : i + 1 < m) (hj : j + 1 < m) (a b c d : Bool) :
+    (Gm m hm).adj (mkV m hm i a b) (mkV m hm j c d) ↔
+      (j = i ∧ c = a ∧ d = !b) ∨ (i + 1 = j ∧ b = c) ∨ (j + 1 = i ∧ d = a) := by
+  rw [adj_mkV_nat_iff hm (by omega) (by omega), if_pos hi, if_pos hj]
+
 private theorem adj_step_fwd {m : Nat} (hm : m ≥ 3) {i : Nat} (hi : i + 1 < m) (a b d : Bool) :
     (Gm m hm).adj (mkV m hm i a b) (mkV m hm (i + 1) b d) :=
   (adj_mkV_nat_iff hm (by omega) (by omega) a b b d).mpr (Or.inr (Or.inl ⟨by rw [if_pos hi], rfl⟩))
@@ -1127,6 +1133,10 @@ private theorem caseB_odd {t m d : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
                   · rw [if_pos hw]; omega
                   · rw [if_neg hw]; omega)
               (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+        · exfalso; rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨_, h⟩ | ⟨h, _⟩
+          · omega
+          · exact Bool.false_ne_true h.symm
+          · rw [if_pos (by omega)] at h; omega
         · exfalso; rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨_, h, _⟩ | ⟨_, h⟩ | ⟨_, h⟩
           · exact Bool.false_ne_true h
           · exact Bool.false_ne_true h.symm
@@ -1135,10 +1145,12 @@ private theorem caseB_odd {t m d : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
           · exact Bool.false_ne_true h
           · exact Bool.false_ne_true h.symm
           · exact Bool.false_ne_true h
-        · rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨_, h⟩ | ⟨_, h⟩
+        · rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨_, h⟩ | ⟨h, _⟩
           · exact ⟨hl.symm, by rw [hh]; congr 1⟩
           · exact (Bool.false_ne_true h.symm).elim
-          · exact (Bool.false_ne_true h).elim)
+          · by_cases hw : r + 1 < m
+            · rw [if_pos hw] at h; omega
+            · rw [if_neg hw] at h; omega)
   exact Q.to_addEdge_cycle
     (by simp only [Q, M4, M3, M2, M1, IndPath.snoc, IndPath.append_length, IndPath.single,
           List.length_singleton, L.property.1, R, runPos_length]; omega)
@@ -1196,21 +1208,209 @@ private def mkFinPath {m k : Nat} (hm : m ≥ 3) (hk : 1 ≤ k) (f : Fin k → G
         intro i j hi hj
         rw [hget i hi, hget j hj]
         rcases Nat.lt_trichotomy i j with hlt | heq | hgt
-        · rw [hadj ⟨i, by omega⟩ ⟨j, by omega⟩ hlt]; omega
+        · rw [hadj ⟨i, by omega⟩ ⟨j, by omega⟩ hlt]
+          exact ⟨fun h => Or.inl h, fun h => by rcases h with h | h <;> omega⟩
         · subst heq
           exact ⟨fun h => ((Gm m hm).loopless _ h).elim, fun h => by omega⟩
         · constructor
           · intro h
-            have := (hadj ⟨j, by omega⟩ ⟨i, by omega⟩ hgt).mp ((Gm m hm).symm h)
-            omega
+            have h1 := (hadj ⟨j, by omega⟩ ⟨i, by omega⟩ hgt).mp ((Gm m hm).symm h)
+            exact Or.inr h1
           · intro h
-            exact (Gm m hm).symm ((hadj ⟨j, by omega⟩ ⟨i, by omega⟩ hgt).mpr (by omega)) }
+            exact (Gm m hm).symm ((hadj ⟨j, by omega⟩ ⟨i, by omega⟩ hgt).mpr (by rcases h with h | h <;> omega)) }
   ⟨P, hlen,
-   by simp only [IndPath.head]; rw [hget 0 (by omega)],
-   by simp only [IndPath.last]; rw [hget (k - 1) (by omega)]; congr 1; exact Fin.ext (by omega),
+   by simp only [IndPath.head, P]; rw [hget 0 (by omega)],
+   by simp only [IndPath.last, P, hlen]; rw [hget (k - 1) (by omega)],
    by intro v hv
       rcases List.getElem_of_mem hv with ⟨i, hi, rfl⟩
-      exact ⟨⟨i, by omega⟩, hget i hi⟩⟩
+      exact ⟨⟨i, by dsimp only [P] at hi; omega⟩, hget i hi⟩⟩
+
+/-- Boolean adjacency predicate for non-wrapping block indices (`i + 1 < m`, `j + 1 < m`). -/
+private def smallAdjBool (u w : Nat × Bool × Bool) : Bool :=
+  (u.1 == w.1 && u.2.1 == w.2.1 && u.2.2 == !w.2.2) ||
+  (u.1 + 1 == w.1 && u.2.2 == w.2.1) ||
+  (w.1 + 1 == u.1 && w.2.2 == u.2.1)
+
+private def checkSmall (vs : List (Nat × Bool × Bool)) : Bool :=
+  (List.range vs.length).all fun i =>
+    (List.range vs.length).all fun j =>
+      if i < j then
+        let u := vs.getD i (0, false, false)
+        let w := vs.getD j (0, false, false)
+        (u != w) && (smallAdjBool u w == (i + 1 == j))
+      else true
+
+private theorem smallAdjBool_iff {m : Nat} (hm : m ≥ 3) (base : Nat) (u w : Nat × Bool × Bool)
+    (hu : base + u.1 + 1 < m) (hw : base + w.1 + 1 < m) :
+    (Gm m hm).adj (mkV m hm (base + u.1) u.2.1 u.2.2) (mkV m hm (base + w.1) w.2.1 w.2.2) ↔
+      smallAdjBool u w = true := by
+  rw [adj_mkV_small_iff hm hu hw]
+  simp only [smallAdjBool, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq]
+  have bnot_symm : ∀ a b : Bool, a = !b ↔ b = !a := by decide
+  constructor
+  · rintro (⟨h1, h2, h3⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩)
+    · exact Or.inl (Or.inl ⟨⟨by omega, h2.symm⟩, (bnot_symm _ _).mp h3⟩)
+    · exact Or.inl (Or.inr ⟨by omega, h2⟩)
+    · exact Or.inr ⟨by omega, h2⟩
+  · rintro ((⟨⟨h1, h2⟩, h3⟩ | ⟨h1, h2⟩) | ⟨h1, h2⟩)
+    · exact Or.inl ⟨by omega, h2.symm, (bnot_symm _ _).mp h3⟩
+    · exact Or.inr (Or.inl ⟨by omega, h2⟩)
+    · exact Or.inr (Or.inr ⟨by omega, h2⟩)
+
+/-- Build an `IndPath` from a concrete list of relative block-coordinates `vs`,
+    discharged in one `by decide` via `checkSmall`. -/
+private def mkSmallPath {m : Nat} (hm : m ≥ 3) (base : Nat) (vs : List (Nat × Bool × Bool))
+    (hne : vs.length ≥ 1)
+    (hmax : ∀ v ∈ vs, base + v.1 + 1 < m)
+    (hchk : checkSmall vs = true) :
+    { P : IndPath m hm //
+      P.verts.length = vs.length ∧
+      P.head = mkV m hm (base + (vs.getD 0 (0, false, false)).1)
+                        (vs.getD 0 (0, false, false)).2.1
+                        (vs.getD 0 (0, false, false)).2.2 ∧
+      P.last = mkV m hm (base + (vs.getD (vs.length - 1) (0, false, false)).1)
+                        (vs.getD (vs.length - 1) (0, false, false)).2.1
+                        (vs.getD (vs.length - 1) (0, false, false)).2.2 ∧
+      ∀ v ∈ P.verts, ∃ u ∈ vs, v = mkV m hm (base + u.1) u.2.1 u.2.2 } :=
+  let getV : Nat → GmV m := fun i =>
+    let u := vs.getD i (0, false, false)
+    mkV m hm (base + u.1) u.2.1 u.2.2
+  let f : Fin vs.length → GmV m := fun i => getV i.val
+  have hmem_getD : ∀ i, i < vs.length → vs.getD i (0, false, false) ∈ vs := fun i hi => by
+    have : vs.getD i (0, false, false) = vs[i]'hi := by simp [List.getD, hi]
+    rw [this]; exact List.getElem_mem hi
+  have hpair : ∀ i j, i < vs.length → j < vs.length → i < j →
+      let u := vs.getD i (0, false, false)
+      let w := vs.getD j (0, false, false)
+      u ≠ w ∧ (smallAdjBool u w = true ↔ i + 1 = j) := by
+    intro i j hi hj hlt
+    have h1 := (List.all_eq_true.mp hchk) i (List.mem_range.mpr hi)
+    have h2 := (List.all_eq_true.mp h1) j (List.mem_range.mpr hj)
+    simp only [hlt, ↓reduceIte, Bool.and_eq_true, bne_iff_ne, beq_iff_eq] at h2
+    refine ⟨h2.1, ?_⟩
+    rw [h2.2]; exact beq_iff_eq
+  let R := mkFinPath hm hne f
+    (by intro i j hlt
+        have hp := (hpair i.val j.val i.isLt j.isLt hlt).1
+        have hu := hmax _ (hmem_getD i.val i.isLt)
+        have hw := hmax _ (hmem_getD j.val j.isLt)
+        intro heq
+        apply hp
+        rcases (mkV_eq_iff hm _ _ _ _ _ _).mp heq with ⟨h1, h2, h3⟩
+        rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h1
+        cases u_eq : vs.getD i.val (0, false, false) with
+        | mk i1 ib1 =>
+          cases ib1 with
+          | mk ia ib =>
+            cases w_eq : vs.getD j.val (0, false, false) with
+            | mk j1 jb1 =>
+              cases jb1 with
+              | mk jc jd =>
+                simp only [u_eq, w_eq] at h1 h2 h3
+                have : i1 = j1 := by omega
+                subst this; subst h2; subst h3; rfl)
+    (by intro i j hlt
+        have hp := (hpair i.val j.val i.isLt j.isLt hlt).2
+        have hu := hmax _ (hmem_getD i.val i.isLt)
+        have hw := hmax _ (hmem_getD j.val j.isLt)
+        exact (smallAdjBool_iff hm base _ _ hu hw).trans hp)
+  ⟨R.val, R.property.1, R.property.2.1, R.property.2.2.1, by
+    intro v hv
+    rcases R.property.2.2.2 v hv with ⟨i, rfl⟩
+    exact ⟨vs.getD i.val (0, false, false), hmem_getD i.val i.isLt, rfl⟩⟩
+
+/-- Boolean adjacency predicate modulo `m` (for concrete ring sizes like `exception_6_8_4`). -/
+private def modAdjBool (m : Nat) (u w : Nat × Bool × Bool) : Bool :=
+  (u.1 == w.1 && u.2.1 == w.2.1 && u.2.2 == !w.2.2) ||
+  (((u.1 + 1) % m) == w.1 && u.2.2 == w.2.1) ||
+  (((w.1 + 1) % m) == u.1 && w.2.2 == u.2.1)
+
+private def checkMod (m : Nat) (vs : List (Nat × Bool × Bool)) : Bool :=
+  (List.range vs.length).all fun i =>
+    (List.range vs.length).all fun j =>
+      if i < j then
+        let u := vs.getD i (0, false, false)
+        let w := vs.getD j (0, false, false)
+        (u != w) && (modAdjBool m u w == (i + 1 == j))
+      else true
+
+private def mkModPath {m : Nat} (hm : m ≥ 3) (vs : List (Nat × Bool × Bool))
+    (hne : vs.length ≥ 1)
+    (hmax : ∀ v ∈ vs, v.1 < m)
+    (hchk : checkMod m vs = true) :
+    { P : IndPath m hm //
+      P.verts.length = vs.length ∧
+      P.head = mkV m hm (vs.getD 0 (0, false, false)).1
+                        (vs.getD 0 (0, false, false)).2.1
+                        (vs.getD 0 (0, false, false)).2.2 ∧
+      P.last = mkV m hm (vs.getD (vs.length - 1) (0, false, false)).1
+                        (vs.getD (vs.length - 1) (0, false, false)).2.1
+                        (vs.getD (vs.length - 1) (0, false, false)).2.2 } :=
+  let f : Fin vs.length → GmV m := fun i =>
+    let u := vs.getD i.val (0, false, false)
+    mkV m hm u.1 u.2.1 u.2.2
+  have hmem_getD : ∀ i, i < vs.length → vs.getD i (0, false, false) ∈ vs := fun i hi => by
+    have : vs.getD i (0, false, false) = vs[i]'hi := by simp [List.getD, hi]
+    rw [this]; exact List.getElem_mem hi
+  have hpair : ∀ i j, i < vs.length → j < vs.length → i < j →
+      let u := vs.getD i (0, false, false)
+      let w := vs.getD j (0, false, false)
+      u ≠ w ∧ (modAdjBool m u w = true ↔ i + 1 = j) := by
+    intro i j hi hj hlt
+    have h1 := (List.all_eq_true.mp hchk) i (List.mem_range.mpr hi)
+    have h2 := (List.all_eq_true.mp h1) j (List.mem_range.mpr hj)
+    simp only [hlt, ↓reduceIte, Bool.and_eq_true, bne_iff_ne, beq_iff_eq] at h2
+    refine ⟨h2.1, ?_⟩
+    rw [h2.2]; exact beq_iff_eq
+  let R := mkFinPath hm hne f
+    (by intro i j hlt
+        have hp := (hpair i.val j.val i.isLt j.isLt hlt).1
+        have hu := hmax _ (hmem_getD i.val i.isLt)
+        have hw := hmax _ (hmem_getD j.val j.isLt)
+        intro heq; apply hp
+        rcases (mkV_eq_iff hm _ _ _ _ _ _).mp heq with ⟨h1, h2, h3⟩
+        rw [Nat.mod_eq_of_lt hu, Nat.mod_eq_of_lt hw] at h1
+        cases u_eq : vs.getD i.val (0, false, false) with
+        | mk i1 ib1 =>
+          cases ib1 with
+          | mk ia ib =>
+            cases w_eq : vs.getD j.val (0, false, false) with
+            | mk j1 jb1 =>
+              cases jb1 with
+              | mk jc jd =>
+                simp only [u_eq, w_eq] at h1 h2 h3
+                subst h1; subst h2; subst h3; rfl)
+    (by intro i j hlt
+        have hp := (hpair i.val j.val i.isLt j.isLt hlt).2
+        have hu := hmax _ (hmem_getD i.val i.isLt)
+        have hw := hmax _ (hmem_getD j.val j.isLt)
+        rw [adj_mkV_nat_iff hm hu hw]
+        have hstep : ∀ x, x < m → (if x + 1 < m then x + 1 else 0) = (x + 1) % m := fun x hx => by
+          by_cases h : x + 1 < m
+          · rw [if_pos h, Nat.mod_eq_of_lt h]
+          · rw [if_neg h, show x + 1 = m by omega, Nat.mod_self]
+        rw [hstep _ hu, hstep _ hw]
+        have hiff : ((vs.getD j.val (0, false, false)).1 = (vs.getD i.val (0, false, false)).1 ∧
+            (vs.getD j.val (0, false, false)).2.1 = (vs.getD i.val (0, false, false)).2.1 ∧
+            (vs.getD j.val (0, false, false)).2.2 = !(vs.getD i.val (0, false, false)).2.2 ∨
+            ((vs.getD i.val (0, false, false)).1 + 1) % m = (vs.getD j.val (0, false, false)).1 ∧
+            (vs.getD i.val (0, false, false)).2.2 = (vs.getD j.val (0, false, false)).2.1 ∨
+            ((vs.getD j.val (0, false, false)).1 + 1) % m = (vs.getD i.val (0, false, false)).1 ∧
+            (vs.getD j.val (0, false, false)).2.2 = (vs.getD i.val (0, false, false)).2.1) ↔
+            modAdjBool m (vs.getD i.val (0, false, false)) (vs.getD j.val (0, false, false)) = true := by
+          simp only [modAdjBool, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq]
+          have bnot_symm : ∀ a b : Bool, a = !b ↔ b = !a := by decide
+          constructor
+          · rintro (⟨h1, h2, h3⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩)
+            · exact Or.inl (Or.inl ⟨⟨h1.symm, h2.symm⟩, (bnot_symm _ _).mp h3⟩)
+            · exact Or.inl (Or.inr ⟨h1, h2⟩)
+            · exact Or.inr ⟨h1, h2⟩
+          · rintro ((⟨⟨h1, h2⟩, h3⟩ | ⟨h1, h2⟩) | ⟨h1, h2⟩)
+            · exact Or.inl ⟨h1.symm, h2.symm, (bnot_symm _ _).mp h3⟩
+            · exact Or.inr (Or.inl ⟨h1, h2⟩)
+            · exact Or.inr (Or.inr ⟨h1, h2⟩)
+        exact hiff.trans hp)
+  ⟨R.val, R.property.1, R.property.2.1, R.property.2.2.1⟩
 
 /-- Fast reusable prefix helper: `0^{00}, 0^{01}, 1^{10}` (3 vertices, blocks `[0, 1]`). -/
 private def open001 {m : Nat} (hm : m ≥ 3) :
@@ -1287,7 +1487,7 @@ private def tailPlus2 {m : Nat} (hm : m ≥ 3) (hm5 : m ≥ 5) (d : Nat) (hd : 2
           · exact Bool.false_ne_true h.symm
           · rw [if_pos (by omega)] at h; omega
         · exfalso; rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨_, h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
-          · exact Bool.false_ne_true h.symm
+          · exact Bool.false_ne_true h
           · rw [if_pos (by omega)] at h; omega
           · rw [if_pos (by omega)] at h; omega
         · rfl)
@@ -1313,72 +1513,22 @@ private def open9 {m : Nat} (hm : m ≥ 3) (hm7 : m ≥ 7) :
         v = mkV m hm 3 false false ∨ v = mkV m hm 2 true false ∨
         v = mkV m hm 2 true true ∨ v = mkV m hm 3 true true ∨
         v = mkV m hm 4 true false } :=
-  let f : Fin 9 → GmV m := fun p =>
-    match p.val with
-    | 0 => mkV m hm 0 false false
-    | 1 => mkV m hm 0 false true
-    | 2 => mkV m hm 1 true false
-    | 3 => mkV m hm 2 false false
-    | 4 => mkV m hm 3 false false
-    | 5 => mkV m hm 2 true false
-    | 6 => mkV m hm 2 true true
-    | 7 => mkV m hm 3 true true
-    | _ => mkV m hm 4 true false
-  let R := mkFinPath hm (k := 9) (by omega) f
-    (by intro ⟨i, hi⟩ ⟨j, hj⟩ hlt
-        match i, j with
-        | 0, 1 | 0, 2 | 0, 3 | 0, 4 | 0, 5 | 0, 6 | 0, 7 | 0, 8
-        | 1, 2 | 1, 3 | 1, 4 | 1, 5 | 1, 6 | 1, 7 | 1, 8
-        | 2, 3 | 2, 4 | 2, 5 | 2, 6 | 2, 7 | 2, 8
-        | 3, 4 | 3, 5 | 3, 6 | 3, 7 | 3, 8
-        | 4, 5 | 4, 6 | 4, 7 | 4, 8
-        | 5, 6 | 5, 7 | 5, 8
-        | 6, 7 | 6, 8
-        | 7, 8 =>
-          dsimp only [f]
-          apply mkV_ne_of_lt hm (by omega) (by omega)
-          first | exact Or.inl (by omega)
-                | exact Or.inr (Or.inl Bool.false_ne_true)
-                | exact Or.inr (Or.inl (Bool.false_ne_true ·.symm))
-                | exact Or.inr (Or.inr Bool.false_ne_true)
-                | exact Or.inr (Or.inr (Bool.false_ne_true ·.symm))
-        | n, k => omega)
-    (by intro ⟨i, hi⟩ ⟨j, hj⟩ hlt
-        match i, j with
-        | 0, 1 | 0, 2 | 0, 3 | 0, 4 | 0, 5 | 0, 6 | 0, 7 | 0, 8
-        | 1, 2 | 1, 3 | 1, 4 | 1, 5 | 1, 6 | 1, 7 | 1, 8
-        | 2, 3 | 2, 4 | 2, 5 | 2, 6 | 2, 7 | 2, 8
-        | 3, 4 | 3, 5 | 3, 6 | 3, 7 | 3, 8
-        | 4, 5 | 4, 6 | 4, 7 | 4, 8
-        | 5, 6 | 5, 7 | 5, 8
-        | 6, 7 | 6, 8
-        | 7, 8 =>
-          dsimp only [f]
-          rw [adj_mkV_nat_iff hm (by omega) (by omega)]
-          simp only [if_pos (show 0 + 1 < m by omega), if_pos (show 1 + 1 < m by omega),
-            if_pos (show 2 + 1 < m by omega), if_pos (show 3 + 1 < m by omega),
-            if_pos (show 4 + 1 < m by omega)]
-          decide
-        | n, k => omega)
+  let vs : List (Nat × Bool × Bool) :=
+    [(0, false, false), (0, false, true), (1, true, false), (2, false, false),
+     (3, false, false), (2, true, false), (2, true, true), (3, true, true), (4, true, false)]
+  let R := mkSmallPath hm 0 vs (by decide)
+    (by intro v hv; simp [vs] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega)
+    (by decide)
   ⟨R.val, R.property.1, R.property.2.1, R.property.2.2.1, by
     intro v hv
-    rcases R.property.2.2.2 v hv with ⟨⟨i, hi⟩, rfl⟩
-    match i with
-    | 0 => exact Or.inl rfl
-    | 1 => exact Or.inr (Or.inl rfl)
-    | 2 => exact Or.inr (Or.inr (Or.inl rfl))
-    | 3 => exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
-    | 4 => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
-    | 5 => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
-    | 6 => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
-    | 7 => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
-    | 8 => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))))))
-    | n + 9 => omega⟩
+    rcases R.property.2.2.2 v hv with ⟨u, hu, rfl⟩
+    simp [vs] at hu
+    rcases hu with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp⟩
 
 /-! ### 6. Case A: Small Gap (`0 ≤ Δ ≤ 6`) and finite exception `(6, 8, 4)` -/
 
 /-- Helper to attach `open001` (`[0, 1]`, ending `1^{10}`) to a `runPos` starting at `2^{00}`. -/
-private def open001_run {m : Nat} (hm : m ≥ 3) (len : Nat) (hlen : 1 ≤ len) (hb : 2 + len ≤ m) :
+private def open001_run {m : Nat} (hm : m ≥ 3) (len : Nat) (hlen : 1 ≤ len) (hb : 2 + len < m) :
     { P : IndPath m hm //
       P.verts.length = len + 3 ∧
       P.head = mkV m hm 0 false false ∧
@@ -1387,7 +1537,7 @@ private def open001_run {m : Nat} (hm : m ≥ 3) (len : Nat) (hlen : 1 ≤ len) 
         v = mkV m hm 0 false false ∨ v = mkV m hm 0 false true ∨
         v = mkV m hm 1 true false ∨ (∃ q, 2 ≤ q ∧ q < 2 + len ∧ v = mkV m hm q false false) } :=
   let O := open001 hm
-  let R := runPos hm 2 len false hlen ⟨hb, by omega⟩
+  let R := runPos hm 2 len false hlen ⟨by omega, by omega⟩
   have hlink : (Gm m hm).adj O.val.last R.head := by
     rw [O.property.2.2.1, runPos_head]; exact adj_step_fwd hm (by omega) true false false
   have hdisj : ∀ x ∈ O.val.verts, ∀ y ∈ R.verts, x ≠ y := by
@@ -1401,20 +1551,14 @@ private def open001_run {m : Nat} (hm : m ≥ 3) (len : Nat) (hlen : 1 ≤ len) 
     rcases O.property.2.2.2 x hx with rfl | rfl | rfl
     · exfalso; exact ne_of_block_gap hm (by omega) (by omega) (by omega)
         (by rw [if_pos (by omega)]; omega)
-        (by by_cases hw : q + 1 < m
-            · rw [if_pos hw]; omega
-            · rw [if_neg hw]; omega) _ _ _ _ hadj
+        (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
     · exfalso; exact ne_of_block_gap hm (by omega) (by omega) (by omega)
         (by rw [if_pos (by omega)]; omega)
-        (by by_cases hw : q + 1 < m
-            · rw [if_pos hw]; omega
-            · rw [if_neg hw]; omega) _ _ _ _ hadj
+        (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
     · rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
       · omega
       · rw [if_pos (by omega)] at h; exact ⟨O.property.2.2.1.symm, by rw [runPos_head]; congr 1; omega⟩
-      · by_cases hw : q + 1 < m
-        · rw [if_pos hw] at h; omega
-        · rw [if_neg hw] at h; omega
+      · rw [if_pos (by omega)] at h; omega
   ⟨O.val.append R hlink hdisj hno_cross,
    by rw [IndPath.append_length, O.property.1, runPos_length]; omega,
    by rw [IndPath.append_head, O.property.2.1],
@@ -1429,7 +1573,7 @@ private def open001_run {m : Nat} (hm : m ≥ 3) (len : Nat) (hlen : 1 ≤ len) 
         exact Or.inr (Or.inr (Or.inr ⟨q, hq1, hq2, rfl⟩))⟩
 
 /-- Helper to attach `open9` (`[0, 4]`, ending `4^{10}`) to a `runPos` starting at `5^{00}`. -/
-private def open9_run {m : Nat} (hm : m ≥ 3) (hm7 : m ≥ 7) (len : Nat) (hlen : 1 ≤ len) (hb : 5 + len ≤ m) :
+private def open9_run {m : Nat} (hm : m ≥ 3) (hm7 : m ≥ 7) (len : Nat) (hlen : 1 ≤ len) (hb : 5 + len < m) :
     { P : IndPath m hm //
       P.verts.length = len + 9 ∧
       P.head = mkV m hm 0 false false ∧
@@ -1438,7 +1582,7 @@ private def open9_run {m : Nat} (hm : m ≥ 3) (hm7 : m ≥ 7) (len : Nat) (hlen
         (∃ q a b, q ≤ 4 ∧ v = mkV m hm q a b ∧ (q = 4 → a = true ∧ b = false) ∧ (q = 0 → a = false)) ∨
         (∃ q, 5 ≤ q ∧ q < 5 + len ∧ v = mkV m hm q false false) } :=
   let O := open9 hm hm7
-  let R := runPos hm 5 len false hlen ⟨hb, by omega⟩
+  let R := runPos hm 5 len false hlen ⟨by omega, by omega⟩
   have hO_bound : ∀ v ∈ O.val.verts, ∃ q a b, q ≤ 4 ∧ v = mkV m hm q a b ∧
       (q = 4 → a = true ∧ b = false) ∧ (q = 0 → a = false) := fun v hv => by
     rcases O.property.2.2.2 v hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -1465,13 +1609,11 @@ private def open9_run {m : Nat} (hm : m ≥ 3) (hm7 : m ≥ 7) (len : Nat) (hlen
     rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨h, h2⟩
     · omega
     · rw [if_pos (by omega)] at h
-      rcases hq4 (by omega) with ⟨rfl, rfl⟩
+      have hq_eq : q = 4 := by omega
+      subst hq_eq
+      rcases hq4 rfl with ⟨rfl, rfl⟩
       exact ⟨O.property.2.2.1.symm, by rw [runPos_head]; congr 1; omega⟩
-    · by_cases hw : r + 1 < m
-      · rw [if_pos hw] at h; omega
-      · rw [if_neg hw] at h
-        rcases hq0 h.symm with rfl
-        exact (Bool.false_ne_true (by exact h2)).elim
+    · rw [if_pos (by omega)] at h; omega
   ⟨O.val.append R hlink hdisj hno_cross,
    by rw [IndPath.append_length, O.property.1, runPos_length]; omega,
    by rw [IndPath.append_head, O.property.2.1],
@@ -1483,7 +1625,7 @@ private def open9_run {m : Nat} (hm : m ≥ 3) (hm7 : m ≥ 7) (len : Nat) (hlen
 
 /-- Helper to attach `tailPlus2` (`d-1, d, d+1`) to any path ending at `(d-2)^{00}` inside `[0, d-2]`,
     with `q = d - 2 → b = false`, `q = 0 → a = false`. -/
-private def attachTailPlus2 {m : Nat} (hm : m ≥ 3) (hm5 : m ≥ 5) (d : Nat) (hd : 3 ≤ d) (hdm : d + 1 < m)
+private def attachTailPlus2 {m : Nat} (hm : m ≥ 3) (hm5 : m ≥ 5) (d : Nat) (hd : 3 ≤ d) (hdm : d + 2 < m)
     (P : IndPath m hm) (hhead : P.head = mkV m hm 0 false false)
     (hlast : P.last = mkV m hm (d - 2) false false)
     (hmem : ∀ v ∈ P.verts, ∃ q a b, q ≤ d - 2 ∧ v = mkV m hm q a b ∧
@@ -1492,7 +1634,7 @@ private def attachTailPlus2 {m : Nat} (hm : m ≥ 3) (hm5 : m ≥ 5) (d : Nat) (
       Q.verts.length = P.verts.length + 4 ∧
       Q.head = mkV m hm 0 false false ∧
       Q.last = mkV m hm d false false } :=
-  let T := tailPlus2 hm hm5 d (by omega) hdm
+  let T := tailPlus2 hm hm5 d (by omega) (by omega)
   have hlink : (Gm m hm).adj P.last T.val.head := by
     rw [hlast, T.property.2.1]
     have h := adj_step_fwd hm (i := d - 2) (by omega) false false true
@@ -1509,100 +1651,43 @@ private def attachTailPlus2 {m : Nat} (hm : m ≥ 3) (hm5 : m ≥ 5) (d : Nat) (
     · rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
       · omega
       · rw [if_pos (by omega)] at h
-        rcases hql (by omega) with ⟨rfl, rfl⟩
+        have hq_eq : q = d - 2 := by omega
+        subst hq_eq
+        rcases hql rfl with ⟨rfl, rfl⟩
         exact ⟨hlast.symm, T.property.2.1.symm⟩
       · rw [if_pos (by omega)] at h; omega
     · exfalso; exact ne_of_block_gap hm (by omega) (by omega) (by omega)
         (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
-    · exfalso; by_cases hwrap : d + 2 = m ∧ q = 0
-      · rcases hwrap with ⟨hw, rfl⟩
-        rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
-        · omega
-        · rw [if_pos (by omega)] at h; omega
-        · rw [if_neg (by omega)] at h
-          rcases hq0 rfl with rfl; omega
-      · exact ne_of_block_gap hm (by omega) (by omega) (by omega)
-          (by rw [if_pos (by omega)]; omega)
-          (by by_cases hw : d + 1 + 1 < m
-              · rw [if_pos hw]; omega
-              · rw [if_neg hw]; omega) _ _ _ _ hadj
+    · exfalso; exact ne_of_block_gap hm (by omega) (by omega) (by omega)
+        (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
     · exfalso; exact ne_of_block_gap hm (by omega) (by omega) (by omega)
         (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
   ⟨P.append T.val hlink hdisj hno_cross,
-   by rw [IndPath.append_length, T.property.1]; omega,
+   by rw [IndPath.append_length, T.property.1],
    by rw [IndPath.append_head, hhead],
    by rw [IndPath.append_last, T.property.2.2.1]⟩
 
 /-- The single finite exception: `(t, m, d) = (6, 8, 4)` (12 vertices). -/
 private theorem exception_6_8_4 :
     ((Gm 8 (by omega)).addEdge (mkV 8 (by omega) 0 false false) (mkV 8 (by omega) 4 false false)).HasInducedCycle 12 := by
-  let f : Fin 12 → GmV 8 := fun p =>
-    match p.val with
-    | 0 => mkV 8 (by omega) 0 false false
-    | 1 => mkV 8 (by omega) 0 false true
-    | 2 => mkV 8 (by omega) 1 true false
-    | 3 => mkV 8 (by omega) 2 false false
-    | 4 => mkV 8 (by omega) 3 false true
-    | 5 => mkV 8 (by omega) 4 true true
-    | 6 => mkV 8 (by omega) 5 true false
-    | 7 => mkV 8 (by omega) 6 false false
-    | 8 => mkV 8 (by omega) 7 false true
-    | 9 => mkV 8 (by omega) 6 true false
-    | 10 => mkV 8 (by omega) 5 false true
-    | _ => mkV 8 (by omega) 4 false false
-  let R := mkFinPath (m := 8) (k := 12) (by omega) (by omega) f
-    (by decide)
-    (by intro i j hlt; rw [adj_mkV_nat_iff (by omega) (by omega) (by omega)]; revert i j hlt; decide)
-  exact R.val.to_addEdge_cycle R.property.1 (by omega) R.property.2.1 R.property.2.2.1
+  let vs : List (Nat × Bool × Bool) :=
+    [(0, false, false), (0, false, true), (1, true, false), (2, false, false),
+     (3, false, true), (4, true, true), (5, true, false), (6, false, false),
+     (7, false, true), (6, true, false), (5, false, true), (4, false, false)]
+  let R := mkModPath (m := 8) (by omega) vs (by decide) (by decide) (by decide)
+  exact R.val.to_addEdge_cycle (by rw [R.property.1]; rfl) (by omega) R.property.2.1 R.property.2.2
 
 /-- `Δ = 4, d = 3` (`t = 4, m ≥ 6`): 8-vertex path. -/
 private theorem caseA_4_d3 {m : Nat} (hm : m ≥ 6) :
     ((Gm m (by omega)).addEdge (mkV m (by omega) 0 false false) (mkV m (by omega) 3 false false)).HasInducedCycle 8 := by
   have hm3 : m ≥ 3 := by omega
-  let f : Fin 8 → GmV m := fun p =>
-    match p.val with
-    | 0 => mkV m hm3 0 false false
-    | 1 => mkV m hm3 0 false true
-    | 2 => mkV m hm3 1 true false
-    | 3 => mkV m hm3 2 false true
-    | 4 => mkV m hm3 3 true false
-    | 5 => mkV m hm3 2 true true
-    | 6 => mkV m hm3 2 true false
-    | _ => mkV m hm3 3 false false
-  let R := mkFinPath hm3 (k := 8) (by omega) f
-    (by intro ⟨i, hi⟩ ⟨j, hj⟩ hlt
-        match i, j with
-        | 0, 1 | 0, 2 | 0, 3 | 0, 4 | 0, 5 | 0, 6 | 0, 7
-        | 1, 2 | 1, 3 | 1, 4 | 1, 5 | 1, 6 | 1, 7
-        | 2, 3 | 2, 4 | 2, 5 | 2, 6 | 2, 7
-        | 3, 4 | 3, 5 | 3, 6 | 3, 7
-        | 4, 5 | 4, 6 | 4, 7
-        | 5, 6 | 5, 7
-        | 6, 7 =>
-          dsimp only [f]
-          apply mkV_ne_of_lt hm3 (by omega) (by omega)
-          first | exact Or.inl (by omega)
-                | exact Or.inr (Or.inl Bool.false_ne_true)
-                | exact Or.inr (Or.inl (Bool.false_ne_true ·.symm))
-                | exact Or.inr (Or.inr Bool.false_ne_true)
-                | exact Or.inr (Or.inr (Bool.false_ne_true ·.symm))
-        | n, k => omega)
-    (by intro ⟨i, hi⟩ ⟨j, hj⟩ hlt
-        match i, j with
-        | 0, 1 | 0, 2 | 0, 3 | 0, 4 | 0, 5 | 0, 6 | 0, 7
-        | 1, 2 | 1, 3 | 1, 4 | 1, 5 | 1, 6 | 1, 7
-        | 2, 3 | 2, 4 | 2, 5 | 2, 6 | 2, 7
-        | 3, 4 | 3, 5 | 3, 6 | 3, 7
-        | 4, 5 | 4, 6 | 4, 7
-        | 5, 6 | 5, 7
-        | 6, 7 =>
-          dsimp only [f]
-          rw [adj_mkV_nat_iff hm3 (by omega) (by omega)]
-          simp only [if_pos (show 0 + 1 < m by omega), if_pos (show 1 + 1 < m by omega),
-            if_pos (show 2 + 1 < m by omega), if_pos (show 3 + 1 < m by omega)]
-          decide
-        | n, k => omega)
-  exact R.val.to_addEdge_cycle R.property.1 (by omega) R.property.2.1 R.property.2.2.1
+  let vs : List (Nat × Bool × Bool) :=
+    [(0, false, false), (0, false, true), (1, true, false), (2, false, true),
+     (3, true, false), (2, true, true), (2, true, false), (3, false, false)]
+  let R := mkSmallPath hm3 0 vs (by decide)
+    (by intro v hv; simp [vs] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega)
+    (by decide)
+  exact R.val.to_addEdge_cycle (by rw [R.property.1]; rfl) (by omega) R.property.2.1 R.property.2.2.1
 
 /-- `Δ = 5` (`d = 2*t - 6 ≥ 4` even, `d + 2 < m`):
     `open001` + `runPos 2 (d-3)` + `[(d-1)^{01}, d^{11}, (d+1)^{10}, (d+2)^{00}, (d+1)^{00}, d^{00}]`. -/
@@ -1611,67 +1696,24 @@ private theorem caseA_5 {t m d : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
     ((Gm m (by omega)).addEdge (mkV m (by omega) 0 false false) (mkV m (by omega) d false false)).HasInducedCycle (2 * t) := by
   have hm3 : m ≥ 3 := by omega
   let P := open001_run hm3 (d - 3) (by omega) (by omega)
-  let tail_f : Fin 6 → GmV m := fun p =>
-    match p.val with
-    | 0 => mkV m hm3 (d - 1) false true
-    | 1 => mkV m hm3 d true true
-    | 2 => mkV m hm3 (d + 1) true false
-    | 3 => mkV m hm3 (d + 2) false false
-    | 4 => mkV m hm3 (d + 1) false false
-    | _ => mkV m hm3 d false false
-  let T := mkFinPath hm3 (k := 6) (by omega) tail_f
-    (by intro ⟨i, hi⟩ ⟨j, hj⟩ hlt
-        match i, j with
-        | 0, 1 | 0, 2 | 0, 3 | 0, 4 | 0, 5
-        | 1, 2 | 1, 3 | 1, 4 | 1, 5
-        | 2, 3 | 2, 4 | 2, 5
-        | 3, 4 | 3, 5
-        | 4, 5 =>
-          dsimp only [tail_f]
-          apply mkV_ne_of_lt hm3 (by omega) (by omega)
-          first | exact Or.inl (by omega)
-                | exact Or.inr (Or.inl Bool.false_ne_true)
-                | exact Or.inr (Or.inl (Bool.false_ne_true ·.symm))
-                | exact Or.inr (Or.inr Bool.false_ne_true)
-                | exact Or.inr (Or.inr (Bool.false_ne_true ·.symm))
-        | n, k => omega)
-    (by intro ⟨i, hi⟩ ⟨j, hj⟩ hlt
-        match i, j with
-        | 0, 1 | 0, 2 | 0, 3 | 0, 4 | 0, 5
-        | 1, 2 | 1, 3 | 1, 4 | 1, 5
-        | 2, 3 | 2, 4 | 2, 5
-        | 3, 4 | 3, 5
-        | 4, 5 =>
-          dsimp only [tail_f]
-          rw [adj_mkV_nat_iff hm3 (by omega) (by omega)]
-          simp only [if_pos (show d - 1 + 1 < m by omega), if_pos (show d + 1 < m by omega),
-            if_pos (show d + 1 + 1 < m by omega)]
-          constructor
-          · intro h
-            rcases h with ⟨h1, h2, h3⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-            · first | omega | (cases h2) | (cases h3)
-            · first | (cases h2) | (by_cases hw : d + 2 + 1 < m
-                                    · rw [if_pos hw] at h1; omega
-                                    · rw [if_neg hw] at h1; omega) | omega
-            · first | (cases h2) | (by_cases hw : d + 2 + 1 < m
-                                    · rw [if_pos hw] at h1; omega
-                                    · rw [if_neg hw] at h1; omega) | omega
-          · intro h
-            first | (exfalso; omega)
-                  | exact Or.inl ⟨by omega, rfl, rfl⟩
-                  | exact Or.inr (Or.inl ⟨by omega, rfl⟩)
-                  | exact Or.inr (Or.inr ⟨by omega, rfl⟩)
-        | n, k => omega)
+  let tvs : List (Nat × Bool × Bool) :=
+    [(0, false, true), (1, true, true), (2, true, false), (3, false, false), (2, false, false), (1, false, false)]
+  let T := mkSmallPath hm3 (d - 1) tvs (by decide)
+    (by intro v hv; simp [tvs] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl | rfl <;> omega)
+    (by decide)
   have hT_mem : ∀ v ∈ T.val.verts,
       v = mkV m hm3 (d - 1) false true ∨ v = mkV m hm3 d true true ∨
       v = mkV m hm3 (d + 1) true false ∨ v = mkV m hm3 (d + 2) false false ∨
       v = mkV m hm3 (d + 1) false false ∨ v = mkV m hm3 d false false := fun v hv => by
-    rcases T.property.2.2.2 v hv with ⟨⟨i, hi⟩, rfl⟩
-    match i with
-    | 0 => exact Or.inl rfl | 1 => exact Or.inr (Or.inl rfl)
-    | 2 => exact Or.inr (Or.inr (Or.inl rfl)) | 3 => exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
-    | 4 => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
-    | 5 => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))) | n + 6 => omega
+    rcases T.property.2.2.2 v hv with ⟨u, hu, rfl⟩
+    simp [tvs] at hu
+    rcases hu with rfl | rfl | rfl | rfl | rfl | rfl
+    · exact Or.inl (by congr 1)
+    · exact Or.inr (Or.inl (by congr 1; omega))
+    · exact Or.inr (Or.inr (Or.inl (by congr 1; omega)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl (by congr 1; omega))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by congr 1; omega)))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (by congr 1; omega)))))
   have hlink : (Gm m hm3).adj P.val.last T.val.head := by
     rw [P.property.2.2.1, T.property.2.1]
     have h := adj_step_fwd hm3 (i := 1 + (d - 3)) (by omega) false false true
@@ -1683,31 +1725,49 @@ private theorem caseA_5 {t m d : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
       exact mkV_ne_of_lt hm3 (by omega) (by omega) (Or.inl (by omega)) heq
   have hno_cross : ∀ x ∈ P.val.verts, ∀ y ∈ T.val.verts, (Gm m hm3).adj x y → x = P.val.last ∧ y = T.val.head := by
     intro x hx y hy hadj
+    have hP_last : P.val.last = mkV m hm3 (1 + (d - 3)) false false := P.property.2.2.1
+    have hT_head : T.val.head = mkV m hm3 (d - 1) false true := T.property.2.1
     rcases P.property.2.2.2 x hx with rfl | rfl | rfl | ⟨q, hq1, hq2, rfl⟩ <;>
     rcases hT_mem y hy with rfl | rfl | rfl | rfl | rfl | rfl
-    all_goals first
-      | (have h1 := P.property.2.2.1; have h2 := T.property.2.1
-         rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨e, _, _⟩ | ⟨e, _⟩ | ⟨e, _⟩
-         · omega
-         · rw [if_pos (by omega)] at e; exact ⟨by rw [h1]; congr 1; omega, h2.symm⟩
-         · rw [if_pos (by omega)] at e; omega)
-      | (exfalso; exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
-           (by first | (rw [if_pos (by omega)]; omega)
-                     | (by_cases hw : d + 2 + 1 < m
-                        · rw [if_pos hw]; omega
-                        · rw [if_neg hw]; omega))
-           (by first | (rw [if_pos (by omega)]; omega)
-                     | (by_cases hw : d + 2 + 1 < m
-                        · rw [if_pos hw]; omega
-                        · rw [if_neg hw]; omega)) _ _ _ _ hadj)
-      | (exfalso; rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨e, _, _⟩ | ⟨e, _⟩ | ⟨e, _⟩ <;>
-           (first | omega | (rw [if_pos (by omega)] at e; omega) | (rw [if_neg (by omega)] at e; omega)))
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+    · exfalso; rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨e, _, _⟩ | ⟨e, _⟩ | ⟨e, _⟩
+      · omega
+      · rw [if_pos (by omega)] at e; omega
+      · rw [if_pos (by omega)] at e; omega
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+    · rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨e, _, _⟩ | ⟨e, _⟩ | ⟨e, _⟩
+      · omega
+      · rw [if_pos (by omega)] at e; exact ⟨by rw [hP_last]; congr 1; omega, hT_head.symm⟩
+      · rw [if_pos (by omega)] at e; omega
+    · exfalso; rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨e, _, _⟩ | ⟨e, _⟩ | ⟨e, _⟩
+      · omega
+      · rw [if_pos (by omega)] at e; omega
+      · rw [if_pos (by omega)] at e; omega
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
   let Q := P.val.append T.val hlink hdisj hno_cross
   exact Q.to_addEdge_cycle
-    (by rw [IndPath.append_length, P.property.1, T.property.1]; omega)
+    (by rw [IndPath.append_length, P.property.1, T.property.1]; change d - 3 + 3 + 6 = 2 * t; omega)
     (by omega)
     (by rw [IndPath.append_head, P.property.2.1])
-    (by rw [IndPath.append_last, T.property.2.2.1])
+    (by rw [IndPath.append_last, T.property.2.2.1]; change mkV m hm3 (d - 1 + 1) false false = _; congr 1; omega)
 
 /-! ### 7. Case C prefixes (`C.1, C.3, C.4, C.5, C.6`) + final `addSat_d` -/
 
@@ -1717,26 +1777,22 @@ private def attachBridge0 {m : Nat} (hm : m ≥ 3) (d : Nat) (hd : 5 ≤ d) (hdm
     (P : IndPath m hm) (hhead : P.head = mkV m hm 0 false false)
     (hlast : P.last = mkV m hm (d - 2) false false)
     (hmem : ∀ v ∈ P.verts, ∃ q a b, q ≤ d - 2 ∧ v = mkV m hm q a b ∧
-      (q = 0 → a = false ∧ b = false) ∧
-      (q = 1 → a = false) ∧
       (q = d - 2 → (a = false ∧ b = false) ∨ (a = true ∧ b = true))) :
     { Q : IndPath m hm //
       Q.verts.length = P.verts.length + 3 ∧
       Q.head = mkV m hm 0 false false ∧
       Q.last = mkV m hm (d + 1) true false ∧
-      ∀ v ∈ Q.verts, ∃ q a b, q ≤ d + 1 ∧ v = mkV m hm q a b ∧
-        (q = 0 → a = false ∧ b = false) ∧
-        (q = 1 → a = false) ∧
-        (q = d - 1 → b = true) ∧
-        (q = d → a = true ∧ b = true) ∧
-        (q = d + 1 → a = true ∧ b = false) } :=
+      ∀ v ∈ Q.verts, v ∈ P.verts ∨
+        v = mkV m hm (d - 1) false true ∨
+        v = mkV m hm d true true ∨
+        v = mkV m hm (d + 1) true false } :=
   let P1 := P.snoc (mkV m hm (d - 1) false true)
     (by rw [hlast]; have h := adj_step_fwd hm (i := d - 2) (by omega) false false true
         rwa [show d - 2 + 1 = d - 1 by omega] at h)
-    (by intro hm'; rcases hmem _ hm' with ⟨q, a, b, hq, heq, _, _, _⟩
+    (by intro hm'; rcases hmem _ hm' with ⟨q, a, b, hq, heq, _⟩
         exact mkV_ne_of_lt hm (by omega) (by omega) (Or.inl (by omega)) heq)
     (by intro x hx hadj
-        rcases hmem x hx with ⟨q, a, b, hq, rfl, _, _, hql⟩
+        rcases hmem x hx with ⟨q, a, b, hq, rfl, hql⟩
         rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, h2⟩ | ⟨h, _⟩
         · omega
         · rw [if_pos (by omega)] at h
@@ -1751,14 +1807,14 @@ private def attachBridge0 {m : Nat} (hm : m ≥ 3) (d : Nat) (hd : 5 ≤ d) (hdm
     (by intro hm'
         simp only [P1, IndPath.snoc, IndPath.append, IndPath.single, List.mem_append, List.mem_singleton] at hm'
         rcases hm' with hxP | heq
-        · rcases hmem _ hxP with ⟨q, a, b, hq, heq, _, _, _⟩
+        · rcases hmem _ hxP with ⟨q, a, b, hq, heq, _⟩
           exact mkV_ne_of_lt hm (by omega) (by omega) (Or.inl (by omega)) heq
         · exact mkV_ne_of_lt hm (by omega) (by omega) (Or.inl (by omega)) heq)
     (by intro x hx hadj
         have hl : P1.last = mkV m hm (d - 1) false true := IndPath.append_last P (IndPath.single _) _ _ _
         simp only [P1, IndPath.snoc, IndPath.append, IndPath.single, List.mem_append, List.mem_singleton] at hx
         rcases hx with hxP | rfl
-        · exfalso; rcases hmem x hxP with ⟨q, a, b, hq, rfl, _, _, _⟩
+        · exfalso; rcases hmem x hxP with ⟨q, a, b, hq, rfl, _⟩
           exact ne_of_block_gap hm (by omega) (by omega) (by omega)
             (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
         · exact hl.symm)
@@ -1768,7 +1824,7 @@ private def attachBridge0 {m : Nat} (hm : m ≥ 3) (d : Nat) (hd : 5 ≤ d) (hdm
     (by intro hm'
         simp only [P2, P1, IndPath.snoc, IndPath.append, IndPath.single, List.mem_append, List.mem_singleton] at hm'
         rcases hm' with (hxP | heq) | heq
-        · rcases hmem _ hxP with ⟨q, a, b, hq, heq, _, _, _⟩
+        · rcases hmem _ hxP with ⟨q, a, b, hq, heq, _⟩
           exact mkV_ne_of_lt hm (by omega) (by omega) (Or.inl (by omega)) heq
         · exact mkV_ne_of_lt hm (by omega) (by omega) (Or.inl (by omega)) heq
         · exact mkV_ne_of_lt hm (by omega) (by omega) (Or.inl (by omega)) heq)
@@ -1776,7 +1832,7 @@ private def attachBridge0 {m : Nat} (hm : m ≥ 3) (d : Nat) (hd : 5 ≤ d) (hdm
         have hl : P2.last = mkV m hm d true true := IndPath.append_last P1 (IndPath.single _) _ _ _
         simp only [P2, P1, IndPath.snoc, IndPath.append, IndPath.single, List.mem_append, List.mem_singleton] at hx
         rcases hx with (hxP | rfl) | rfl
-        · exfalso; rcases hmem x hxP with ⟨q, a, b, hq, rfl, _, _, _⟩
+        · exfalso; rcases hmem x hxP with ⟨q, a, b, hq, rfl, _⟩
           exact ne_of_block_gap hm (by omega) (by omega) (by omega)
             (by rw [if_pos (by omega)]; omega)
             (by by_cases hw : d + 1 + 1 < m
@@ -1789,120 +1845,61 @@ private def attachBridge0 {m : Nat} (hm : m ≥ 3) (d : Nat) (hd : 5 ≤ d) (hdm
                 · rw [if_neg hw]; omega) _ _ _ _ hadj
         · exact hl.symm)
   ⟨P3,
-   by simp only [P3, P2, P1, IndPath.snoc, IndPath.append_length, IndPath.single, List.length_singleton]; omega,
+   by simp only [P3, P2, P1, IndPath.snoc, IndPath.append_length, IndPath.single, List.length_singleton],
    by exact (IndPath.append_head P2 _ _ _ _).trans ((IndPath.append_head P1 _ _ _ _).trans ((IndPath.append_head P _ _ _ _).trans hhead)),
    by exact IndPath.append_last P2 (IndPath.single _) _ _ _,
    by intro v hv
       simp only [P3, P2, P1, IndPath.snoc, IndPath.append, IndPath.single, List.mem_append, List.mem_singleton] at hv
       rcases hv with ((hxP | rfl) | rfl) | rfl
-      · rcases hmem v hxP with ⟨q, a, b, hq, rfl, h0, h1, _⟩
-        exact ⟨q, a, b, by omega, rfl, h0, h1, fun h => by omega, fun h => by omega, fun h => by omega⟩
-      · exact ⟨d - 1, false, true, by omega, rfl, fun h => by omega, fun h => by omega, fun _ => rfl, fun h => by omega, fun h => by omega⟩
-      · exact ⟨d, true, true, by omega, rfl, fun h => by omega, fun h => by omega, fun h => by omega, fun _ => ⟨rfl, rfl⟩, fun h => by omega⟩
-      · exact ⟨d + 1, true, false, by omega, rfl, fun h => by omega, fun h => by omega, fun h => by omega, fun h => by omega, fun _ => ⟨rfl, rfl⟩⟩⟩
+      · exact Or.inl hxP
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · exact Or.inr (Or.inr (Or.inr rfl))⟩
 
 /-- Case C.1: `d = 2`, `t ≥ 5`, `m ≥ t + 1` (`s = t < m`). -/
 private theorem caseC_1 {t m : Nat} (ht : t ≥ 5) (hm_lo : t + 1 ≤ m) :
     ((Gm m (by omega)).addEdge (mkV m (by omega) 0 false false) (mkV m (by omega) 2 false false)).HasInducedCycle (2 * t) := by
   have hm3 : m ≥ 3 := by omega
-  let f : Fin 5 → GmV m := fun p =>
-    match p.val with
-    | 0 => mkV m hm3 0 false false
-    | 1 => mkV m hm3 0 false true
-    | 2 => mkV m hm3 1 true true
-    | 3 => mkV m hm3 2 true true
-    | _ => mkV m hm3 3 true false
-  let R := mkFinPath hm3 (k := 5) (by omega) f
-    (by intro ⟨i, hi⟩ ⟨j, hj⟩ hlt
-        match i, j with
-        | 0, 1 | 0, 2 | 0, 3 | 0, 4 | 1, 2 | 1, 3 | 1, 4 | 2, 3 | 2, 4 | 3, 4 =>
-          dsimp only [f]; apply mkV_ne_of_lt hm3 (by omega) (by omega)
-          first | exact Or.inl (by omega)
-                | exact Or.inr (Or.inr (Bool.false_ne_true ·.symm))
-                | exact Or.inr (Or.inr Bool.false_ne_true)
-        | n, k => omega)
-    (by intro ⟨i, hi⟩ ⟨j, hj⟩ hlt
-        match i, j with
-        | 0, 1 | 0, 2 | 0, 3 | 0, 4 | 1, 2 | 1, 3 | 1, 4 | 2, 3 | 2, 4 | 3, 4 =>
-          dsimp only [f]; rw [adj_mkV_nat_iff hm3 (by omega) (by omega)]
-          simp only [if_pos (show 0 + 1 < m by omega), if_pos (show 1 + 1 < m by omega),
-            if_pos (show 2 + 1 < m by omega), if_pos (show 3 + 1 < m by omega)]
-          decide
-        | n, k => omega)
+  let vs : List (Nat × Bool × Bool) :=
+    [(0, false, false), (0, false, true), (1, true, true), (2, true, true), (3, true, false)]
+  let R := mkSmallPath hm3 0 vs (by decide)
+    (by intro v hv; simp [vs] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> omega)
+    (by decide)
   let Q := attachSuffRLt hm3 2 t (by omega) (by omega) (by omega) R.val R.property.2.1 R.property.2.2.1
-    (by intro v hv; rcases R.property.2.2.2 v hv with ⟨⟨i, hi⟩, rfl⟩
-        match i with
-        | 0 => exact ⟨0, false, false, by omega, rfl, fun _ => rfl, fun h => by omega, fun h => by omega, fun h => by omega⟩
-        | 1 => exact ⟨0, false, true, by omega, rfl, fun _ => rfl, fun h => by omega, fun h => by omega, fun h => by omega⟩
-        | 2 => exact ⟨1, true, true, by omega, rfl, fun h => by omega, fun _ => rfl, fun h => by omega, fun h => by omega⟩
-        | 3 => exact ⟨2, true, true, by omega, rfl, fun h => by omega, fun h => by omega, fun _ => ⟨rfl, rfl⟩, fun h => by omega⟩
-        | 4 => exact ⟨3, true, false, by omega, rfl, fun h => by omega, fun h => by omega, fun h => by omega, fun _ => ⟨rfl, rfl⟩⟩
-        | n + 5 => omega)
-  exact Q.val.to_addEdge_cycle (by rw [Q.property.1, R.property.1]; omega) (by omega) Q.property.2.1 Q.property.2.2
+    (by intro v hv; rcases R.property.2.2.2 v hv with ⟨u, hu, rfl⟩
+        simp [vs] at hu
+        rcases hu with rfl | rfl | rfl | rfl | rfl
+        · exact ⟨0, false, false, by omega, rfl, fun _ => rfl, fun h => by omega, fun h => by omega, fun h => by omega⟩
+        · exact ⟨0, false, true, by omega, rfl, fun _ => rfl, fun h => by omega, fun h => by omega, fun h => by omega⟩
+        · exact ⟨1, true, true, by omega, rfl, fun h => by omega, fun _ => rfl, fun h => by omega, fun h => by omega⟩
+        · exact ⟨2, true, true, by omega, rfl, fun h => by omega, fun h => by omega, fun _ => ⟨rfl, rfl⟩, fun h => by omega⟩
+        · exact ⟨3, true, false, by omega, rfl, fun h => by omega, fun h => by omega, fun h => by omega, fun _ => ⟨rfl, rfl⟩⟩)
+  exact Q.val.to_addEdge_cycle (by rw [Q.property.1, R.property.1]; change 5 + 2 * (t - 2) - 1 = 2 * t; omega) (by omega) Q.property.2.1 Q.property.2.2
 
 /-- Case C.3: `d = 4`, `t ≥ 7`, `m ≥ t + 1` (`s = t < m`). -/
 private theorem caseC_3 {t m : Nat} (ht : t ≥ 7) (hm_lo : t + 1 ≤ m) :
     ((Gm m (by omega)).addEdge (mkV m (by omega) 0 false false) (mkV m (by omega) 4 false false)).HasInducedCycle (2 * t) := by
   have hm3 : m ≥ 3 := by omega
-  let f : Fin 9 → GmV m := fun p =>
-    match p.val with
-    | 0 => mkV m hm3 0 false false
-    | 1 => mkV m hm3 1 false true
-    | 2 => mkV m hm3 2 true true
-    | 3 => mkV m hm3 1 true true
-    | 4 => mkV m hm3 1 true false
-    | 5 => mkV m hm3 2 false false
-    | 6 => mkV m hm3 3 false true
-    | 7 => mkV m hm3 4 true true
-    | _ => mkV m hm3 5 true false
-  let R := mkFinPath hm3 (k := 9) (by omega) f
-    (by intro ⟨i, hi⟩ ⟨j, hj⟩ hlt
-        match i, j with
-        | 0, 1 | 0, 2 | 0, 3 | 0, 4 | 0, 5 | 0, 6 | 0, 7 | 0, 8
-        | 1, 2 | 1, 3 | 1, 4 | 1, 5 | 1, 6 | 1, 7 | 1, 8
-        | 2, 3 | 2, 4 | 2, 5 | 2, 6 | 2, 7 | 2, 8
-        | 3, 4 | 3, 5 | 3, 6 | 3, 7 | 3, 8
-        | 4, 5 | 4, 6 | 4, 7 | 4, 8
-        | 5, 6 | 5, 7 | 5, 8
-        | 6, 7 | 6, 8
-        | 7, 8 =>
-          dsimp only [f]; apply mkV_ne_of_lt hm3 (by omega) (by omega)
-          first | exact Or.inl (by omega)
-                | exact Or.inr (Or.inl Bool.false_ne_true)
-                | exact Or.inr (Or.inl (Bool.false_ne_true ·.symm))
-                | exact Or.inr (Or.inr Bool.false_ne_true)
-                | exact Or.inr (Or.inr (Bool.false_ne_true ·.symm))
-        | n, k => omega)
-    (by intro ⟨i, hi⟩ ⟨j, hj⟩ hlt
-        match i, j with
-        | 0, 1 | 0, 2 | 0, 3 | 0, 4 | 0, 5 | 0, 6 | 0, 7 | 0, 8
-        | 1, 2 | 1, 3 | 1, 4 | 1, 5 | 1, 6 | 1, 7 | 1, 8
-        | 2, 3 | 2, 4 | 2, 5 | 2, 6 | 2, 7 | 2, 8
-        | 3, 4 | 3, 5 | 3, 6 | 3, 7 | 3, 8
-        | 4, 5 | 4, 6 | 4, 7 | 4, 8
-        | 5, 6 | 5, 7 | 5, 8
-        | 6, 7 | 6, 8
-        | 7, 8 =>
-          dsimp only [f]; rw [adj_mkV_nat_iff hm3 (by omega) (by omega)]
-          simp only [if_pos (show 0 + 1 < m by omega), if_pos (show 1 + 1 < m by omega),
-            if_pos (show 2 + 1 < m by omega), if_pos (show 3 + 1 < m by omega),
-            if_pos (show 4 + 1 < m by omega), if_pos (show 5 + 1 < m by omega)]
-          decide
-        | n, k => omega)
+  let vs : List (Nat × Bool × Bool) :=
+    [(0, false, false), (1, false, true), (2, true, true), (1, true, true),
+     (1, true, false), (2, false, false), (3, false, true), (4, true, true), (5, true, false)]
+  let R := mkSmallPath hm3 0 vs (by decide)
+    (by intro v hv; simp [vs] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega)
+    (by decide)
   let Q := attachSuffRLt hm3 4 t (by omega) (by omega) (by omega) R.val R.property.2.1 R.property.2.2.1
-    (by intro v hv; rcases R.property.2.2.2 v hv with ⟨⟨i, hi⟩, rfl⟩
-        match i with
-        | 0 => exact ⟨0, false, false, by omega, rfl, fun _ => rfl, fun h => by omega, fun h => by omega, fun h => by omega⟩
-        | 1 => exact ⟨1, false, true, by omega, rfl, fun h => by omega, fun h => by omega, fun h => by omega, fun h => by omega⟩
-        | 2 => exact ⟨2, true, true, by omega, rfl, fun h => by omega, fun h => by omega, fun h => by omega, fun h => by omega⟩
-        | 3 => exact ⟨1, true, true, by omega, rfl, fun h => by omega, fun h => by omega, fun h => by omega, fun h => by omega⟩
-        | 4 => exact ⟨1, true, false, by omega, rfl, fun h => by omega, fun h => by omega, fun h => by omega, fun h => by omega⟩
-        | 5 => exact ⟨2, false, false, by omega, rfl, fun h => by omega, fun h => by omega, fun h => by omega, fun h => by omega⟩
-        | 6 => exact ⟨3, false, true, by omega, rfl, fun h => by omega, fun _ => rfl, fun h => by omega, fun h => by omega⟩
-        | 7 => exact ⟨4, true, true, by omega, rfl, fun h => by omega, fun h => by omega, fun _ => ⟨rfl, rfl⟩, fun h => by omega⟩
-        | 8 => exact ⟨5, true, false, by omega, rfl, fun h => by omega, fun h => by omega, fun h => by omega, fun _ => ⟨rfl, rfl⟩⟩
-        | n + 9 => omega)
-  exact Q.val.to_addEdge_cycle (by rw [Q.property.1, R.property.1]; omega) (by omega) Q.property.2.1 Q.property.2.2
+    (by intro v hv; rcases R.property.2.2.2 v hv with ⟨u, hu, rfl⟩
+        simp [vs] at hu
+        rcases hu with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+        · exact ⟨0, false, false, by omega, rfl, fun _ => rfl, fun h => by omega, fun h => by omega, fun h => by omega⟩
+        · exact ⟨1, false, true, by omega, rfl, fun h => by omega, fun h => by omega, fun h => by omega, fun h => by omega⟩
+        · exact ⟨2, true, true, by omega, rfl, fun h => by omega, fun h => by omega, fun h => by omega, fun h => by omega⟩
+        · exact ⟨1, true, true, by omega, rfl, fun h => by omega, fun h => by omega, fun h => by omega, fun h => by omega⟩
+        · exact ⟨1, true, false, by omega, rfl, fun h => by omega, fun h => by omega, fun h => by omega, fun h => by omega⟩
+        · exact ⟨2, false, false, by omega, rfl, fun h => by omega, fun h => by omega, fun h => by omega, fun h => by omega⟩
+        · exact ⟨3, false, true, by omega, rfl, fun h => by omega, fun _ => rfl, fun h => by omega, fun h => by omega⟩
+        · exact ⟨4, true, true, by omega, rfl, fun h => by omega, fun h => by omega, fun _ => ⟨rfl, rfl⟩, fun h => by omega⟩
+        · exact ⟨5, true, false, by omega, rfl, fun h => by omega, fun h => by omega, fun h => by omega, fun _ => ⟨rfl, rfl⟩⟩)
+  exact Q.val.to_addEdge_cycle (by rw [Q.property.1, R.property.1]; change 9 + 2 * (t - 4) - 1 = 2 * t; omega) (by omega) Q.property.2.1 Q.property.2.2
 
 /-- Case C.4: `d = 3*k (k ≥ 2)`, `t + 1 ≥ d + 3`, `m ≥ t + 1` (`s = t + 1 ≤ m`). -/
 private theorem caseC_4 {t m d k : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
@@ -1949,28 +1946,46 @@ private theorem caseC_4 {t m d k : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
             · rw [hl]; congr 1; omega
             · exact (Bool.false_ne_true h2.symm).elim
           · rw [if_pos (by omega)] at h; omega)
+  have hB1_mem : ∀ v ∈ B1.verts, ∃ q a b, q ≤ d - 2 ∧ v = mkV m hm3 q a b ∧
+      (q = 0 → a = false ∧ b = false) ∧ (q = 1 → a = false) ∧
+      (q = d - 2 → (a = false ∧ b = false) ∨ (a = true ∧ b = true)) := by
+    intro v hv
+    simp only [B1, B0, IndPath.snoc, IndPath.cons, IndPath.append, IndPath.single, List.mem_append, List.mem_singleton] at hv
+    rcases hv with (rfl | hxB) | rfl
+    · exact ⟨0, false, false, by omega, rfl, fun _ => ⟨rfl, rfl⟩, fun h => by omega, fun h => by omega⟩
+    · rcases B.mem_bound v hxB with ⟨q, a, b, hq1, hq2, rfl, hlo, _⟩
+      exact ⟨q, a, b, by omega, rfl, fun h => by omega, fun h => (hlo (by omega)).1, fun h => by omega⟩
+    · exact ⟨d - 2, false, false, by omega, rfl, fun h => by omega, fun h => by omega, fun _ => Or.inl ⟨rfl, rfl⟩⟩
   let P := attachBridge0 hm3 d (by omega) (by omega) B1
     (by exact (IndPath.append_head B0 _ _ _ _).trans (IndPath.append_head (IndPath.single _) B.path _ _ _))
     (by exact IndPath.append_last B0 (IndPath.single _) _ _ _)
-    (by intro v hv
-        simp only [B1, B0, IndPath.snoc, IndPath.cons, IndPath.append, IndPath.single, List.mem_append, List.mem_singleton] at hv
-        rcases hv with (rfl | hxB) | rfl
-        · exact ⟨0, false, false, by omega, rfl, fun _ => ⟨rfl, rfl⟩, fun h => by omega, fun h => by omega⟩
-        · rcases B.mem_bound v hxB with ⟨q, a, b, hq1, hq2, rfl, hlo, _⟩
-          exact ⟨q, a, b, by omega, rfl, fun h => by omega, fun h => (hlo (by omega)).1, fun h => by omega⟩
-        · exact ⟨d - 2, false, false, by omega, rfl, fun h => by omega, fun h => by omega, fun _ => Or.inl ⟨rfl, rfl⟩⟩)
+    (fun v hv => by rcases hB1_mem v hv with ⟨q, a, b, hq, rfl, _, _, hql⟩; exact ⟨q, a, b, hq, rfl, hql⟩)
+  have hB0_len : B0.verts.length = 1 + B.path.verts.length :=
+    IndPath.append_length (IndPath.single (mkV m hm3 0 false false)) B.path _ _ _
+  have hB1_len : B1.verts.length = B0.verts.length + 1 :=
+    IndPath.append_length B0 (IndPath.single (mkV m hm3 (d - 2) false false)) _ _ _
   by_cases heq_m : t + 1 = m
-  · let Q := attachSuffREqM hm3 d (by omega) (by omega) P.val P.property.2.1 P.property.2.2.1 P.property.2.2.2
+  · let Q := attachSuffREqM hm3 d (by omega) (by omega) P.val P.property.2.1 P.property.2.2.1
+      (fun v hv => by
+        rcases P.property.2.2.2 v hv with hvB | rfl | rfl | rfl
+        · rcases hB1_mem v hvB with ⟨q, a, b, hq, rfl, h0, h1, _⟩
+          exact ⟨q, a, b, by omega, rfl, h0, h1, fun h => by omega, fun h => by omega, fun h => by omega⟩
+        · exact ⟨d - 1, false, true, by omega, rfl, fun h => by omega, fun h => by omega, fun _ => rfl, fun h => by omega, fun h => by omega⟩
+        · exact ⟨d, true, true, by omega, rfl, fun h => by omega, fun h => by omega, fun h => by omega, fun _ => ⟨rfl, rfl⟩, fun h => by omega⟩
+        · exact ⟨d + 1, true, false, by omega, rfl, fun h => by omega, fun h => by omega, fun h => by omega, fun h => by omega, fun _ => ⟨rfl, rfl⟩⟩)
     exact Q.val.to_addEdge_cycle
-      (by rw [Q.property.1, P.property.1]; dsimp only [B1, B0, IndPath.snoc, IndPath.cons]
-          rw [IndPath.append_length, IndPath.append_length, B.len_eq]; simp [IndPath.single]; omega)
+      (by rw [Q.property.1, P.property.1, hB1_len, hB0_len, B.len_eq]; omega)
       (by omega) Q.property.2.1 Q.property.2.2
   · let Q := attachSuffRLt hm3 d (t + 1) (by omega) hs (by omega) P.val P.property.2.1 P.property.2.2.1
-      (fun v hv => by rcases P.property.2.2.2 v hv with ⟨q, a, b, hq, rfl, h0, _, hdm, hd0, hd1⟩
-                      exact ⟨q, a, b, hq, rfl, fun h => (h0 h).1, hdm, hd0, hd1⟩)
+      (fun v hv => by
+        rcases P.property.2.2.2 v hv with hvB | rfl | rfl | rfl
+        · rcases hB1_mem v hvB with ⟨q, a, b, hq, rfl, h0, _, _⟩
+          exact ⟨q, a, b, by omega, rfl, fun h => (h0 h).1, fun h => by omega, fun h => by omega, fun h => by omega⟩
+        · exact ⟨d - 1, false, true, by omega, rfl, fun h => by omega, fun _ => rfl, fun h => by omega, fun h => by omega⟩
+        · exact ⟨d, true, true, by omega, rfl, fun h => by omega, fun h => by omega, fun _ => ⟨rfl, rfl⟩, fun h => by omega⟩
+        · exact ⟨d + 1, true, false, by omega, rfl, fun h => by omega, fun h => by omega, fun h => by omega, fun _ => ⟨rfl, rfl⟩⟩)
     exact Q.val.to_addEdge_cycle
-      (by rw [Q.property.1, P.property.1]; dsimp only [B1, B0, IndPath.snoc, IndPath.cons]
-          rw [IndPath.append_length, IndPath.append_length, B.len_eq]; simp [IndPath.single]; omega)
+      (by rw [Q.property.1, P.property.1, hB1_len, hB0_len, B.len_eq]; omega)
       (by omega) Q.property.2.1 Q.property.2.2
 
 /-- Case C.5: `d = 3*k + 1 (k ≥ 2)`, `t ≥ d + 3`, `m ≥ t + 1` (`s = t < m`). -/
@@ -1982,11 +1997,16 @@ private theorem caseC_5 {t m d k : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
   let B := makeBounceChain0 hm3 hm4 0 k (by omega) (by omega)
   let P := attachBridge0 hm3 d (by omega) (by omega) B.path B.head_eq
     (by rw [B.last_eq]; congr 1; omega)
-    (by intro v hv; rcases B.mem_bound v hv with ⟨q, a, b, hq1, hq2, rfl, hlo, hhi⟩
-        exact ⟨q, a, b, by omega, rfl, hlo, fun _ => rfl, fun h => hhi (by omega)⟩)
+    (by intro v hv; rcases B.mem_bound v hv with ⟨q, a, b, hq1, hq2, rfl, _, hhi⟩
+        exact ⟨q, a, b, by omega, rfl, fun h => hhi (by omega)⟩)
   let Q := attachSuffRLt hm3 d t (by omega) hs (by omega) P.val P.property.2.1 P.property.2.2.1
-    (fun v hv => by rcases P.property.2.2.2 v hv with ⟨q, a, b, hq, rfl, h0, _, hdm, hd0, hd1⟩
-                    exact ⟨q, a, b, hq, rfl, fun h => (h0 h).1, hdm, hd0, hd1⟩)
+    (fun v hv => by
+      rcases P.property.2.2.2 v hv with hvB | rfl | rfl | rfl
+      · rcases B.mem_bound v hvB with ⟨q, a, b, hq1, hq2, rfl, hlo, _⟩
+        exact ⟨q, a, b, by omega, rfl, fun h => (hlo h).1, fun h => by omega, fun h => by omega, fun h => by omega⟩
+      · exact ⟨d - 1, false, true, by omega, rfl, fun h => by omega, fun _ => rfl, fun h => by omega, fun h => by omega⟩
+      · exact ⟨d, true, true, by omega, rfl, fun h => by omega, fun h => by omega, fun _ => ⟨rfl, rfl⟩, fun h => by omega⟩
+      · exact ⟨d + 1, true, false, by omega, rfl, fun h => by omega, fun h => by omega, fun h => by omega, fun _ => ⟨rfl, rfl⟩⟩)
   exact Q.val.to_addEdge_cycle
     (by rw [Q.property.1, P.property.1, B.len_eq]; omega)
     (by omega) Q.property.2.1 Q.property.2.2
@@ -1997,75 +2017,43 @@ private theorem caseC_6 {t m d k : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
     ((Gm m (by omega)).addEdge (mkV m (by omega) 0 false false) (mkV m (by omega) d false false)).HasInducedCycle (2 * t) := by
   have hm3 : m ≥ 3 := by omega
   have hm4 : m ≥ 4 := by omega
-  let O_f : Fin 8 → GmV m := fun p =>
-    match p.val with
-    | 0 => mkV m hm3 0 false false
-    | 1 => mkV m hm3 0 false true
-    | 2 => mkV m hm3 1 true false
-    | 3 => mkV m hm3 2 false false
-    | 4 => mkV m hm3 3 false false
-    | 5 => mkV m hm3 2 true false
-    | 6 => mkV m hm3 2 true true
-    | _ => mkV m hm3 3 true true
-  let O := mkFinPath hm3 (k := 8) (by omega) O_f
-    (by intro ⟨i, hi⟩ ⟨j, hj⟩ hlt
-        match i, j with
-        | 0, 1 | 0, 2 | 0, 3 | 0, 4 | 0, 5 | 0, 6 | 0, 7
-        | 1, 2 | 1, 3 | 1, 4 | 1, 5 | 1, 6 | 1, 7
-        | 2, 3 | 2, 4 | 2, 5 | 2, 6 | 2, 7
-        | 3, 4 | 3, 5 | 3, 6 | 3, 7
-        | 4, 5 | 4, 6 | 4, 7
-        | 5, 6 | 5, 7
-        | 6, 7 =>
-          dsimp only [O_f]; apply mkV_ne_of_lt hm3 (by omega) (by omega)
-          first | exact Or.inl (by omega)
-                | exact Or.inr (Or.inl Bool.false_ne_true)
-                | exact Or.inr (Or.inl (Bool.false_ne_true ·.symm))
-                | exact Or.inr (Or.inr Bool.false_ne_true)
-                | exact Or.inr (Or.inr (Bool.false_ne_true ·.symm))
-        | n, k => omega)
-    (by intro ⟨i, hi⟩ ⟨j, hj⟩ hlt
-        match i, j with
-        | 0, 1 | 0, 2 | 0, 3 | 0, 4 | 0, 5 | 0, 6 | 0, 7
-        | 1, 2 | 1, 3 | 1, 4 | 1, 5 | 1, 6 | 1, 7
-        | 2, 3 | 2, 4 | 2, 5 | 2, 6 | 2, 7
-        | 3, 4 | 3, 5 | 3, 6 | 3, 7
-        | 4, 5 | 4, 6 | 4, 7
-        | 5, 6 | 5, 7
-        | 6, 7 =>
-          dsimp only [O_f]; rw [adj_mkV_nat_iff hm3 (by omega) (by omega)]
-          simp only [if_pos (show 0 + 1 < m by omega), if_pos (show 1 + 1 < m by omega),
-            if_pos (show 2 + 1 < m by omega), if_pos (show 3 + 1 < m by omega)]
-          decide
-        | n, k => omega)
+  let ovs : List (Nat × Bool × Bool) :=
+    [(0, false, false), (0, false, true), (1, true, false), (2, false, false),
+     (3, false, false), (2, true, false), (2, true, true), (3, true, true)]
+  let O := mkSmallPath hm3 0 ovs (by decide)
+    (by intro v hv; simp [ovs] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega)
+    (by decide)
   have hO_mem : ∀ v ∈ O.val.verts, ∃ q a b, q ≤ 3 ∧ v = mkV m hm3 q a b ∧
       (q = 0 → a = false) ∧ (q = 3 → (a = false ∧ b = false) ∨ (a = true ∧ b = true)) := by
-    intro v hv; rcases O.property.2.2.2 v hv with ⟨⟨i, hi⟩, rfl⟩
-    match i with
-    | 0 => exact ⟨0, false, false, by omega, rfl, fun _ => rfl, fun h => by omega⟩
-    | 1 => exact ⟨0, false, true, by omega, rfl, fun _ => rfl, fun h => by omega⟩
-    | 2 => exact ⟨1, true, false, by omega, rfl, fun h => by omega, fun h => by omega⟩
-    | 3 => exact ⟨2, false, false, by omega, rfl, fun h => by omega, fun h => by omega⟩
-    | 4 => exact ⟨3, false, false, by omega, rfl, fun h => by omega, fun _ => Or.inl ⟨rfl, rfl⟩⟩
-    | 5 => exact ⟨2, true, false, by omega, rfl, fun h => by omega, fun h => by omega⟩
-    | 6 => exact ⟨2, true, true, by omega, rfl, fun h => by omega, fun h => by omega⟩
-    | 7 => exact ⟨3, true, true, by omega, rfl, fun h => by omega, fun _ => Or.inr ⟨rfl, rfl⟩⟩
-    | n + 8 => omega
+    intro v hv; rcases O.property.2.2.2 v hv with ⟨u, hu, rfl⟩
+    simp [ovs] at hu
+    rcases hu with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact ⟨0, false, false, by omega, rfl, fun _ => rfl, fun h => by omega⟩
+    · exact ⟨0, false, true, by omega, rfl, fun _ => rfl, fun h => by omega⟩
+    · exact ⟨1, true, false, by omega, rfl, fun h => by omega, fun h => by omega⟩
+    · exact ⟨2, false, false, by omega, rfl, fun h => by omega, fun h => by omega⟩
+    · exact ⟨3, false, false, by omega, rfl, fun h => by omega, fun _ => Or.inl ⟨rfl, rfl⟩⟩
+    · exact ⟨2, true, false, by omega, rfl, fun h => by omega, fun h => by omega⟩
+    · exact ⟨2, true, true, by omega, rfl, fun h => by omega, fun h => by omega⟩
+    · exact ⟨3, true, true, by omega, rfl, fun h => by omega, fun _ => Or.inr ⟨rfl, rfl⟩⟩
   by_cases hk1 : k = 1
   · -- `d = 5`: append `[4^{11}, 5^{11}, 6^{10}]` directly to `O`
     have hd5 : d = 5 := by omega
     subst hd5
+    have hO_last : O.val.last = mkV m hm3 3 true true := O.property.2.2.1
     let B1 := O.val.snoc (mkV m hm3 4 true true)
-      (by rw [O.property.2.2.1]; exact adj_step_fwd hm3 (i := 3) (by omega) true true true)
+      (by rw [hO_last]; exact adj_step_fwd hm3 (i := 3) (by omega) true true true)
       (by intro hm'; rcases hO_mem _ hm' with ⟨q, a, b, hq, heq, _, _⟩
           exact mkV_ne_of_lt hm3 (by omega) (by omega) (Or.inl (by omega)) heq)
       (by intro x hx hadj; rcases hO_mem x hx with ⟨q, a, b, hq, rfl, _, hq3⟩
           rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, h2⟩ | ⟨h, _⟩
           · omega
           · rw [if_pos (by omega)] at h
-            rcases hq3 (by omega) with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+            have hq_eq : q = 3 := by omega
+            subst hq_eq
+            rcases hq3 rfl with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
             · exact (Bool.false_ne_true h2).elim
-            · exact O.property.2.2.1.symm
+            · exact hO_last.symm
           · rw [if_pos (by omega)] at h; omega)
     let B2 := B1.snoc (mkV m hm3 5 true true)
       (by have hl : B1.last = mkV m hm3 4 true true := IndPath.append_last O.val (IndPath.single _) _ _ _
@@ -2115,10 +2103,14 @@ private theorem caseC_6 {t m d k : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
           · exact ⟨4, true, true, by omega, rfl, fun h => by omega, fun _ => rfl, fun h => by omega, fun h => by omega⟩
           · exact ⟨5, true, true, by omega, rfl, fun h => by omega, fun h => by omega, fun _ => ⟨rfl, rfl⟩, fun h => by omega⟩
           · exact ⟨6, true, false, by omega, rfl, fun h => by omega, fun h => by omega, fun h => by omega, fun _ => ⟨rfl, rfl⟩⟩)
+    have hB1_len : B1.verts.length = O.val.verts.length + 1 :=
+      IndPath.append_length O.val (IndPath.single _) _ _ _
+    have hB2_len : B2.verts.length = B1.verts.length + 1 :=
+      IndPath.append_length B1 (IndPath.single _) _ _ _
+    have hB3_len : B3.verts.length = B2.verts.length + 1 :=
+      IndPath.append_length B2 (IndPath.single _) _ _ _
     exact Q.val.to_addEdge_cycle
-      (by rw [Q.property.1]; dsimp only [B3, B2, B1, IndPath.snoc]
-          rw [IndPath.append_length, IndPath.append_length, IndPath.append_length, O.property.1]
-          simp [IndPath.single]; omega)
+      (by rw [Q.property.1, hB3_len, hB2_len, hB1_len, O.property.1]; change 8 + 1 + 1 + 1 + 2 * (t - 5) - 1 = 2 * t; omega)
       (by omega) Q.property.2.1 Q.property.2.2
   · -- `k ≥ 2`: append `makeBounceChain1 4 (k-1)` + `[(d-1)^{11}, d^{11}, (d+1)^{10}]`
     let B := makeBounceChain1 hm3 hm4 4 (k - 1) (by omega) (by omega)
@@ -2134,10 +2126,15 @@ private theorem caseC_6 {t m d k : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
           rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, h2⟩ | ⟨h, _⟩
           · omega
           · rw [if_pos (by omega)] at h
-            rcases hq3 (by omega) with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-            · rcases hlo (by omega) with ⟨rfl, rfl⟩; exact (Bool.false_ne_true h2).elim
-            · rcases hlo (by omega) with ⟨rfl, rfl⟩
-              exact ⟨O.property.2.2.1.symm, by rw [B.property.2.1]; congr 1; omega⟩
+            have hq_eq : q = 3 := by omega
+            subst hq_eq
+            have hr_eq : r = 4 := by omega
+            subst hr_eq
+            have hO_last' : O.val.last = mkV m hm3 3 true true := O.property.2.2.1
+            rcases hq3 rfl with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+            · rcases hlo rfl with ⟨rfl, rfl⟩; exact (Bool.false_ne_true h2).elim
+            · rcases hlo rfl with ⟨rfl, rfl⟩
+              exact ⟨hO_last'.symm, B.property.2.1.symm⟩
           · rw [if_pos (by omega)] at h; omega)
     let M1 := M.snoc (mkV m hm3 (d - 1) true true)
       (by have hl : M.last = mkV m hm3 (4 + 3 * (k - 1) - 1) true true :=
@@ -2240,10 +2237,17 @@ private theorem caseC_6 {t m d k : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
           · exact ⟨d - 1, true, true, by omega, rfl, fun h => by omega, fun _ => rfl, fun h => by omega, fun h => by omega⟩
           · exact ⟨d, true, true, by omega, rfl, fun h => by omega, fun h => by omega, fun _ => ⟨rfl, rfl⟩, fun h => by omega⟩
           · exact ⟨d + 1, true, false, by omega, rfl, fun h => by omega, fun h => by omega, fun h => by omega, fun _ => ⟨rfl, rfl⟩⟩)
+    have hM_len : M.verts.length = O.val.verts.length + B.val.verts.length :=
+      IndPath.append_length O.val B.val _ _ _
+    have hM1_len : M1.verts.length = M.verts.length + 1 :=
+      IndPath.append_length M (IndPath.single _) _ _ _
+    have hM2_len : M2.verts.length = M1.verts.length + 1 :=
+      IndPath.append_length M1 (IndPath.single _) _ _ _
+    have hM3_len : M3.verts.length = M2.verts.length + 1 :=
+      IndPath.append_length M2 (IndPath.single _) _ _ _
+    have hO_len : O.val.verts.length = 8 := O.property.1
     exact Q.val.to_addEdge_cycle
-      (by rw [Q.property.1]; dsimp only [M3, M2, M1, M, IndPath.snoc]
-          rw [IndPath.append_length, IndPath.append_length, IndPath.append_length, IndPath.append_length,
-              O.property.1, B.property.1]; simp [IndPath.single]; omega)
+      (by rw [Q.property.1, hM3_len, hM2_len, hM1_len, hM_len, hO_len, B.property.1]; omega)
       (by omega) Q.property.2.1 Q.property.2.2
 
 /-- **Main non-edge orbit theorem (`σ_d`):**
@@ -2290,7 +2294,8 @@ theorem addSat_d {t m d : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m) (hm_hi : m �
           · by_cases h4 : 2 * t - 1 - d = 4
             · -- Case A, Δ = 4 (`d = 3` or `d ≥ 5` odd)
               by_cases hd3 : d = 3
-              · subst hd3; exact caseA_4_d3 (by omega)
+              · have ht4 : t = 4 := by omega
+                subst ht4; subst hd3; exact caseA_4_d3 (m := m) (by omega)
               · let P := open9_run hm3 (by omega) (d - 4) (by omega) (by omega)
                 exact P.val.to_addEdge_cycle (by rw [P.property.1]; omega) (by omega)
                   P.property.2.1 (by rw [P.property.2.2.1]; congr 1; omega)

@@ -110,7 +110,7 @@ This paper addresses each of these questions with both exact theorems and certif
   Exhaustive sweeps of generalized Petersen graphs, $I$-graphs, circulants, Gaussian integer tori, rose window graphs, and Choi seam twists, together with symmetry-constrained simulated annealing, yield verified record-small witnesses for $C_6$ ($15$v), $C_8$ ($18$v), $C_{10}$ ($20$v, both $40$e and $5$-regular $50$e), $C_{12}$ ($24$v), $C_{16}$ ($28$v, $3$-regular $GP(14,6)$), $C_{20}$ ($37$v, $4$-regular $C_{37}(1,6)$), $C_{24}$ ($44$v, $4$-regular $R_{22}(5,9)$), $C_{28}$ ($46$v, $3$-regular $GP(23,3)$), and $C_{30}$ ($46$v, $3$-regular $GP(23,4)$). Remarkably, several graphs are simultaneously induced-saturated for two distinct even cycle lengths: $C_{25}(1,7)$ ($C_6, C_{12}$), $C_{37}(1,6)$ ($C_6, C_{20}$), and $R_{27}(8,7)$ ($C_{28}, C_{30}$).
 
   \item \textbf{Independent verification and Lean~4 formalization (Section~\ref{sec:formalization}).}
-  Every computational witness is verified and certified by a standalone C++20 verifier with an independent brute-force cross-checker, and Theorem~\ref{thm:gm-iff} is formalized in self-contained, zero-mathlib Lean~4.% TODO_LEAN: finalize wording upon @lean completion
+  Every computational witness is verified and certified by a standalone C++20 verifier with an independent brute-force cross-checker, and Theorem~\ref{thm:gm-iff} together with Corollary~\ref{cor:gm-cor} is fully formalized in self-contained, zero-mathlib Lean~4 (Lean~4.35.0, $8{,}398$ lines, depending only on standard axioms).
 \end{enumerate}
 
 %==============================================================================
@@ -1045,8 +1045,8 @@ Every constructor below has $2d + 2$ vertices ($2d + 1$ edges), with all indices
   \item \textbf{S1} ($j = d + f$, $f$ even, $0 \le f \le (d-1)/2$, $(d,j) \neq (5,7)$): set $B = (d + 1 - f)/2 \ge 3$. Let $\beta = \{d - B, \dots, d - 1 \mapsto -1\}$ if $B \equiv 0 \pmod 3$, and $\beta = \mathcal{B}_{\mathrm{hi}}(B, 1, d-1; 0, +1)$ otherwise. Take $W_+(0, d-1; \beta)$ (ending at $(0, d-1)$), followed by $(0,d), \dots, (0, d+f)$. Vertex count: $(d + 2B) + (f + 1) = 2d + 2$.
   \item \textbf{S2} ($j = d + f$, $f$ odd, $1 \le f \le (d-1)/2$, plus finite $(5, 7)$ and $(7, 10)$):
   \begin{itemize}
-    \item $(d, j) = (5, 7)$: $(0,0), (0,1), (1,1), (0,11), (0,10), (0,9), (1,4), (0,4), (0,3), (1,8), (1,7), (0,7)$.
-    \item $(d, j) = (7, 10)$: $(0,0), (0,20), (0,19), (0,18), (1,4), (0,4), (0,5), (0,6), (0,7), (0,8), (1,1), (0,15), (0,16), (1,9), (1,10), (0,10)$.
+    \item $(d, j) = (5, 7)$: $(0,0)$, $(0,1)$, $(1,1)$, $(0,11)$, $(0,10)$, $(0,9)$, $(1,4)$, $(0,4)$, $(0,3)$, $(1,8)$, $(1,7)$, $(0,7)$.
+    \item $(d, j) = (7, 10)$: $(0,0)$, $(0,20)$, $(0,19)$, $(0,18)$, $(1,4)$, $(0,4)$, $(0,5)$, $(0,6)$, $(0,7)$, $(0,8)$, $(1,1)$, $(0,15)$, $(0,16)$, $(1,9)$, $(1,10)$, $(0,10)$.
     \item $d \ge 9$: set $k = d - (f + 5)/2$ and take
     \begin{multline*}
       (0,0), \dots, (0,k),\ (1,k),\ (0,k+2d), (0,k+2d-1), \dots, (0,2d-1),\\
@@ -1220,8 +1220,32 @@ Code, data, and proofs are publicly archived at
 \end{itemize}
 
 \paragraph{Lean~4 formalization.}
-% TODO_LEAN: replace placeholder with exact theorem names, module list, and #print axioms output from @lean!
-To eliminate any possibility of hidden edge cases in the case analysis of Section~\ref{sec:gm}, we are completing a self-contained, zero-mathlib Lean~4 formalization (Lean~4.35.0) of Theorem~\ref{thm:gm-iff} and Corollary~\ref{cor:gm-cor} inside \texttt{lean/}, using no \texttt{sorry}, no custom axioms, and no \texttt{native\_decide} for the general theorem.
+To eliminate any possibility of hidden edge cases in the proof of Section~\ref{sec:gm}, we have completed a self-contained, zero-mathlib Lean~4 formalization (Lean~4.35.0) of Theorem~\ref{thm:gm-iff} and Corollary~\ref{cor:gm-cor} inside \texttt{lean/}, built via \texttt{bash lean/build.sh} across $10$ modules totaling $8{,}398$ lines:
+\begin{itemize}
+  \item \texttt{Basic.lean} ($432$), \texttt{Gm.lean} ($619$), \texttt{GmLemmas.lean} ($308$), \texttt{GmCounting.lean} ($1{,}042$), and \texttt{GmFree.lean} ($986$): graph definitions, $G_m$ symmetries and orbit classification (Lemma~\ref{lem:gm-orbits}), local counting lemmas, and the exact $C_{2t}$-freeness criterion (Proposition~\ref{prop:gm-free});
+  \item \texttt{GmCerts.lean} ($317$), \texttt{PathKit.lean} ($590$), and \texttt{GmAddSat.lean} ($2{,}338$): the five universal orbit certificates, reusable run/gadget chordlessness combinators, and all cases of $\sigma_d$ including the single exception $(6, 8, 4)$ (Section~\ref{subsec:gm-suff});
+  \item \texttt{GmSmallRing.lean} ($1{,}662$) and \texttt{MainTheorem.lean} ($104$): Lemma~\ref{lem:gm-small} and the main theorems.
+\end{itemize}
+The three top-level theorems in namespace \texttt{IndSat.Gm} (\texttt{lean/MainTheorem.lean}) are (using ASCII equivalents for the Lean~4 Unicode connectives):
+{\footnotesize\begin{verbatim}
+gm_induced_saturated_iff (t m : Nat) (ht : t >= 4) (hm : m >= 3) :
+    (Gm m hm).IsInducedSaturated (2 * t) <->
+      t + 1 <= m /\ m <= 4 * t - 1 /\ ~(m <= 2 * t /\ m % 3 = (2 * t) % 3)
+
+choi_gm_corollary (q : Nat) (hq : q >= 3) :
+    (Gm (2 * q) _).IsInducedSaturated (2 * (q + 1))
+
+exists_indsat_even_cycle_le (t : Nat) (ht : t >= 4) :
+    exists (m : Nat) (hm : m >= 3),
+      (Gm m hm).IsInducedSaturated (2 * t) /\
+      4 * m <= if t % 3 = 1 then 4 * t + 8 else 4 * t + 4
+\end{verbatim}}
+The entire project compiles with zero errors, zero \texttt{sorry}/\texttt{admit}, zero custom axioms, and zero \texttt{native\_decide}. Running \texttt{\#print axioms} confirms that all three theorems depend solely on the three standard Lean axioms:
+{\footnotesize\begin{verbatim}
+'IndSat.Gm.gm_induced_saturated_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IndSat.Gm.choi_gm_corollary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IndSat.Gm.exists_indsat_even_cycle_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+\end{verbatim}}
 
 %==============================================================================
 \section{Open Questions}

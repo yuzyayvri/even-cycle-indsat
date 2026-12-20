@@ -1353,7 +1353,8 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
           · omega
         have hsum_c : sumRange m S.cCnt ≤ 2 * (m - 1) := by
           have : sumRange m S.cCnt = sumRange (m - 1) S.cCnt + S.cCnt (m - 1) := by
-            rw [show m = (m - 1) + 1 by omega]; rfl
+            have heq : sumRange m S.cCnt = sumRange ((m - 1) + 1) S.cCnt := by congr 1; omega
+            exact heq
           rw [this, hcl_z, Nat.add_zero]
           calc sumRange (m - 1) S.cCnt
               ≤ sumRange (m - 1) (fun _ => 2) := sumRange_le fun i _ => by
@@ -1363,8 +1364,12 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
           have h2 : ∀ n, sumRange (n + 1) S.mCnt = S.mCnt 0 + sumRange n (fun j => S.mCnt (j + 1)) := by
             intro n; induction n with
             | zero => simp [sumRange]
-            | succ k ihk => simp only [sumRange]; omega
-          rw [show m = (m - 1) + 1 by omega, h2 (m - 1),
+            | succ k ihk =>
+              change sumRange (k + 1) S.mCnt + S.mCnt (k + 1) =
+                     S.mCnt 0 + (sumRange k (fun j => S.mCnt (j + 1)) + S.mCnt (k + 1))
+              rw [ihk]; omega
+          have heq : sumRange m S.mCnt = sumRange ((m - 1) + 1) S.mCnt := by congr 1; omega
+          rw [heq, h2 (m - 1),
               sumRange_zero_of_all fun j hj => hm_all0 (j + 1) (by omega) (by omega), Nat.add_zero]
         have hm0_le2 : S.mCnt 0 ≤ 2 := by unfold InducedSub.mCnt; split <;> split <;> omega
         omega
@@ -1429,8 +1434,8 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
           have h_ot : ∃ b : Bool, S.hCnt i b = 2 ∧ S.hCnt i (!b) = 1 := by
             unfold InducedSub.cCnt at hc3
             by_cases h0' : S.hCnt i false = 2
-            · exact ⟨false, h0', by omega⟩
-            · exact ⟨true, by omega, by omega⟩
+            · exact ⟨false, h0', by change S.hCnt i true = 1; omega⟩
+            · exact ⟨true, by omega, by change S.hCnt i false = 1; omega⟩
           rcases h_ot with ⟨b, hb2, hnb1⟩
           rcases (S.hCnt_eq_two_iff i b).mp hb2 with ⟨u0, u1, _⟩
           have ha_ex : ∃ a : Bool, S.inS (mkV m hm3 i a (!b)) = true := by
@@ -1442,7 +1447,10 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
             · exact ⟨false, hA⟩
           rcases ha_ex with ⟨a, ha⟩
           have hge : 1 ≤ S.mCnt i := by
-            unfold InducedSub.mCnt; cases a <;> cases b <;> simp_all
+            unfold InducedSub.mCnt
+            cases a <;> cases b <;>
+              simp only [Bool.not_false, Bool.not_true] at ha <;>
+              simp [u0, u1, ha]
           have := hmle_nz i (by rw [Nat.mod_eq_of_lt him]; omega); omega
       -- Gap-1 and Gap-2 exclusions for `S_3 = {i ∈ [1, m-2] | cCnt i = 3}`!
       let p3 : Nat → Bool := fun i => decide (S.cCnt i = 3)
@@ -1481,19 +1489,17 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
             · exact ⟨true, by omega⟩
           rcases hb_ex with ⟨b, hb2⟩
           rcases (S.hCnt_eq_two_iff i b).mp hb2 with ⟨u0, u1, hd_ex⟩
-          rcases hd_ex with ⟨hxd, _⟩ | ⟨_, hxd⟩ <;> rename_i _ => _
-          all_goals
-            first
-            | (let d : Bool := false; have hxd' : S.inS (mkV m hm3 (i + 1) b d) = true := hxd)
-            | (let d : Bool := true; have hxd' : S.inS (mkV m hm3 (i + 1) b d) = true := hxd)
-          -- Actually use `have ⟨d, hxd'⟩`:
-          have h_dummy : True := trivial
+          have hd_in : ∃ d : Bool, S.inS (mkV m hm3 (i + 1) b d) = true := by
+            rcases hd_ex with ⟨hxd, _⟩ | ⟨_, hxd⟩
+            · exact ⟨false, hxd⟩
+            · exact ⟨true, hxd⟩
+          rcases hd_in with ⟨d, hxd'⟩
           have hh2_0 := S.hCnt_le_two (i + 2) false; have hh2_1 := S.hCnt_le_two (i + 2) true
           have hb2_ex : ∃ b' : Bool, S.hCnt (i + 2) b' = 2 ∧ S.hCnt (i + 2) (!b') = 1 := by
             unfold InducedSub.cCnt at hc2
             by_cases h0' : S.hCnt (i + 2) false = 2
-            · exact ⟨false, h0', by omega⟩
-            · exact ⟨true, by omega, by omega⟩
+            · exact ⟨false, h0', by change S.hCnt (i + 2) true = 1; omega⟩
+            · exact ⟨true, by omega, by change S.hCnt (i + 2) false = 1; omega⟩
           rcases hb2_ex with ⟨b', hb2', hnb2'⟩
           rcases (S.hCnt_eq_two_iff (i + 2) b').mp hb2' with ⟨w0, w1, _⟩
           have ha2_ex : ∃ a' : Bool, S.inS (mkV m hm3 (i + 2) a' (!b')) = true := by
@@ -1521,20 +1527,30 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
             ((adj_mkV_iff hm3 _ _ _ _ _ _).mpr (Or.inr (Or.inr ⟨rfl, rfl⟩)))
             ((adj_mkV_iff hm3 _ _ _ _ _ _).mpr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
       let r := sumRange (m - 2) (fun j => if p3 (1 + j) then 1 else 0)
-      have h3r_le : 3 * r ≤ m := three_mul_countRange_le_range p3 1 (m - 2) hgap1 hgap2
+      have h3r_le : 3 * r ≤ m := by
+        have := @three_mul_countRange_le_range m p3 1 (m - 2) hgap1 hgap2
+        omega
       have hsum_c : sumRange m S.cCnt = m + 2 * r := by
         have hsplit : sumRange m S.cCnt = S.cCnt 0 + sumRange (m - 2) (fun j => S.cCnt (1 + j)) + S.cCnt (m - 1) := by
           have h1 : ∀ n, sumRange (n + 1) S.cCnt = sumRange n S.cCnt + S.cCnt n := fun _ => rfl
           have h2 : ∀ n, sumRange (n + 1) S.cCnt = S.cCnt 0 + sumRange n (fun j => S.cCnt (1 + j)) := by
             intro n; induction n with
             | zero => simp [sumRange]
-            | succ k ihk => simp only [sumRange]; rw [show 1 + k = k + 1 by omega]; omega
-          rw [show m = (m - 1) + 1 by omega, h1 (m - 1), show m - 1 = (m - 2) + 1 by omega, h2 (m - 2)]
+            | succ k ihk =>
+              change sumRange (k + 1) S.cCnt + S.cCnt (k + 1) =
+                     S.cCnt 0 + (sumRange k (fun j => S.cCnt (1 + j)) + S.cCnt (1 + k))
+              rw [ihk, show 1 + k = k + 1 by omega]; omega
+          calc sumRange m S.cCnt = sumRange ((m - 1) + 1) S.cCnt := by congr 1; omega
+            _ = sumRange (m - 1) S.cCnt + S.cCnt (m - 1) := h1 (m - 1)
+            _ = sumRange ((m - 2) + 1) S.cCnt + S.cCnt (m - 1) := by congr 1; congr 1; omega
+            _ = S.cCnt 0 + sumRange (m - 2) (fun j => S.cCnt (1 + j)) + S.cCnt (m - 1) := by rw [h2 (m - 2)]
         have hmid : sumRange (m - 2) (fun j => S.cCnt (1 + j)) = (m - 2) + 2 * r := by
           have he : sumRange (m - 2) (fun j => S.cCnt (1 + j)) =
               sumRange (m - 2) (fun j => 1 + 2 * (if p3 (1 + j) then 1 else 0)) :=
             sumRange_congr fun j _ => by
-              rcases hodd (1 + j) with h1' | h3' <;> simp [p3, h1', h3']
+              rcases hodd (1 + j) with h1' | h3'
+              · simp [p3, h1']
+              · simp [p3, h3']
           rw [he, sumRange_add, sumRange_const, Nat.mul_one, sumRange_mul_left]
         rw [hsplit, hc0_1, hcl_1, hmid]; omega
       have hsum_m : sumRange m S.mCnt = S.mCnt 0 + r := by
@@ -1543,8 +1559,14 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
           have h2 : ∀ n, sumRange (n + 1) S.mCnt = S.mCnt 0 + sumRange n (fun j => S.mCnt (1 + j)) := by
             intro n; induction n with
             | zero => simp [sumRange]
-            | succ k ihk => simp only [sumRange]; rw [show 1 + k = k + 1 by omega]; omega
-          rw [show m = (m - 1) + 1 by omega, h1 (m - 1), show m - 1 = (m - 2) + 1 by omega, h2 (m - 2)]
+            | succ k ihk =>
+              change sumRange (k + 1) S.mCnt + S.mCnt (k + 1) =
+                     S.mCnt 0 + (sumRange k (fun j => S.mCnt (1 + j)) + S.mCnt (1 + k))
+              rw [ihk, show 1 + k = k + 1 by omega]; omega
+          calc sumRange m S.mCnt = sumRange ((m - 1) + 1) S.mCnt := by congr 1; omega
+            _ = sumRange (m - 1) S.mCnt + S.mCnt (m - 1) := h1 (m - 1)
+            _ = sumRange ((m - 2) + 1) S.mCnt + S.mCnt (m - 1) := by congr 1; congr 1; omega
+            _ = S.mCnt 0 + sumRange (m - 2) (fun j => S.mCnt (1 + j)) + S.mCnt (m - 1) := by rw [h2 (m - 2)]
         have hm_last0 : S.mCnt (m - 1) = 0 := by
           by_cases h1' : S.mCnt (m - 1) = 1
           · have := (hm_iff_c3 (m - 1) (by omega) (by omega)).mp h1'; omega
@@ -1573,8 +1595,8 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
             have hb_ex : ∃ b : Bool, S.hCnt 1 b = 2 ∧ S.hCnt 1 (!b) = 1 := by
               unfold InducedSub.cCnt at hc3
               by_cases h0' : S.hCnt 1 false = 2
-              · exact ⟨false, h0', by omega⟩
-              · exact ⟨true, by omega, by omega⟩
+              · exact ⟨false, h0', by change S.hCnt 1 true = 1; omega⟩
+              · exact ⟨true, by omega, by change S.hCnt 1 false = 1; omega⟩
             rcases hb_ex with ⟨b, hb2, hnb1⟩
             rcases (S.hCnt_eq_two_iff 1 b).mp hb2 with ⟨u0, u1, _⟩
             -- From `mCnt 0 = 1`: either `0^{00}, 0^{01} ∈ S` (giving `1^{0, d}` via `0^{00}`? NO, `0^{01}` touches `1^{1, d}`!),
@@ -1621,11 +1643,16 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
                   (if p3 1 then 1 else 0) + sumRange n (fun j => if p3 (2 + j) then 1 else 0) := by
                 intro n; induction n with
                 | zero => simp [sumRange]
-                | succ k ihk => simp only [sumRange]; rw [show 1 + (k + 1) = 2 + k by omega]; omega
+                | succ k ihk =>
+                  change sumRange (k + 1) (fun j => if p3 (1 + j) then 1 else 0) + (if p3 (1 + (k + 1)) then 1 else 0) =
+                         (if p3 1 then 1 else 0) + (sumRange k (fun j => if p3 (2 + j) then 1 else 0) + (if p3 (2 + k) then 1 else 0))
+                  rw [ihk, show 1 + (k + 1) = 2 + k by omega]; omega
               change sumRange (m - 2) _ = _
-              rw [show m - 2 = (m - 3) + 1 by omega, h2 (m - 3)]
+              calc sumRange (m - 2) (fun j => if p3 (1 + j) then 1 else 0)
+                  = sumRange ((m - 3) + 1) (fun j => if p3 (1 + j) then 1 else 0) := by congr 1; omega
+                _ = (if p3 1 then 1 else 0) + sumRange (m - 3) (fun j => if p3 (2 + j) then 1 else 0) := h2 (m - 3)
             rw [hsplit_r, h1_not3]; simp only [Bool.false_eq_true, ↓reduceIte, Nat.zero_add]
-            have := three_mul_countRange_le_range p3 2 (m - 3)
+            have := @three_mul_countRange_le_range m p3 2 (m - 3)
               (fun i h1 h2 => hgap1 i (by omega) (by omega))
               (fun i h1 h2 => hgap2 i (by omega) (by omega))
             omega

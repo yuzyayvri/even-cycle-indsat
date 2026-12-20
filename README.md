@@ -14,10 +14,11 @@ Existence of $C_{2t}$-induced-saturated graphs for all $t \ge 4$ was resolved by
 
 This project pivots to sharpening and extending that result (manuscript by **Alistaire Lao**):
 
-- **Order sharpening & exact spectrum of $G_m$**: generalizing Choi's ring length $2q$ to arbitrary $m$, roughly halving the vertex count from $8(t-1)$ down to $4t + O(1)$ and characterizing the full order spectrum of $G_m$.
-- **Sparse 3-/4-/5-regular families**: investigating lower-regularity and smaller-order families (e.g. $n = 6(t-1)$ 5-regular Cayley graphs on $\mathbb{Z}_2 \times \mathbb{Z}_{3d}$ and $D_{3d}$, 4-regular Gaussian-integer circulants and Rose Window graphs, 3-regular generalized Petersen / I-graphs).
-- **Structural identification**: identifying the 28-vertex, 6-regular $C_{10}$-induced-saturated graph from `arXiv:2505.24100` as the distance-2 graph of the Coxeter graph, $D_2(\text{Coxeter})$.
-- **Formalization & paper**: self-contained **Lean 4** formalization of the main $G_m$ theorem (`lean/`) and full **LaTeX** paper (`paper/`).
+- **Order sharpening & exact spectrum of $G_m$**: generalizing Choi's ring length $2q$ to arbitrary $m$, proving the complete iff characterization for all $t \ge 4, m \ge 3$ ($G_m$ is $C_{2t}$-induced-saturated iff $t + 1 \le m \le 4t - 1$ and $\neg(m \le 2t \land m \equiv 2t \pmod 3)$), cutting $8(t-1)$ in half to $4t + 4$ ($t \not\equiv 1 \pmod 3$) or $4t + 8$ ($t \equiv 1 \pmod 3$).
+- **Girth-4 family $\Gamma_d$ & sparse 3-/4-/5-regular witnesses**: proving that the triangle-free, 5-regular Cayley graphs $\Gamma_d = \mathrm{Cay}(\mathbb{Z}_2 \times \mathbb{Z}_{3d}, S) \cong \mathrm{Cay}(D_{3d}, S')$ ($n = 6d$) are $C_{2d+2}$-induced-saturated for all odd $d \ge 5$, alongside verified record-small witnesses (`C_6`: 15v, `C_8`: 18v, `C_{10}`: 20v [40e & 5-reg 50e], `C_{12}`: 24v, `C_{16}`: 28v 3-reg `GP(14,6)`, `C_{20}`: 37v 4-reg `C_{37}(1,6)`, `C_{24}`: 44v 4-reg `RW(22,5,9)`, `C_{28}`: 46v 3-reg `GP(23,3)`, `C_{30}`: 46v 3-reg `GP(23,4)`).
+- **Structural identification & lower bound**: identifying the 28-vertex, 6-regular $C_{10}$-induced-saturated graph from `arXiv:2505.24100` as $D_2(\text{Coxeter})$, and proving $n_{\min}(C_{2t}) \ge 2t + 2$ for all $t \ge 3$.
+- **Lean 4 formalization (`lean/`)**: **complete** zero-mathlib Lean 4 (`4.35.0`) formalization — 10/10 modules, 8,398 lines, zero `sorry`/`admit`/`axiom`/`native_decide`, depending only on `[propext, Classical.choice, Quot.sound]`.
+- **LaTeX paper (`paper/main.pdf`)**: **complete** 30-page manuscript by **Alistaire Lao** (0 errors, 0 warnings, 0 undefined citations/refs, 3 TikZ figures, 12/12 BibTeX entries cited).
 
 ## Repository Layout
 
@@ -25,26 +26,49 @@ This project pivots to sharpening and extending that result (manuscript by **Ali
 even-cycle-indsat/
 ├── docs/
 │   ├── literature.md        # Literature survey, arXiv:2505.24100, arXiv:2608.24202, BibTeX
-│   └── theory/              # Structural lemmas, G_m characterization, sparse family proofs
+│   └── theory/              # Structural lemmas, G_m & Gamma_d proofs, D_2(Coxeter)
 ├── src/
 │   ├── verify/              # Standalone C++20 exact verifier & certificate checker
 │   └── search/              # C++20 symmetry sweepers and local/SA search engines
 ├── data/
 │   ├── known/               # Verified known C_{2t}-induced-saturated graphs (8/8 PASS)
-│   └── candidates/          # Newly discovered candidates & near-witnesses
+│   └── candidates/          # Verified candidates, spectrum CSVs & record-small witnesses
 ├── logs/
 │   └── research_log.md      # Chronological research & environment log
-├── lean/                    # Lean 4 formalization of the main G_m theorem (planned)
-└── paper/                   # LaTeX manuscript by Alistaire Lao (planned)
+├── lean/                    # Complete zero-mathlib Lean 4 formalization (10/10 modules, 8,398 lines)
+└── paper/                   # Complete LaTeX manuscript (main.tex, refs.bib, main.pdf — 30 pages)
 ```
 
 ## Quick Verification
+
+### C++20 Verifier
 
 The verifier in `src/verify/verify_indsat.cpp` is standalone C++20 (supports edge lists, graph6, adjacency matrices, brute-force cross-checks, invariants, and witness certificates up to $n = 512$):
 
 ```bash
 src/verify/build.sh
 src/verify/verify_indsat --k 12 --invariants data/known/choi_g5_c12_40v.txt
+```
+
+### Lean 4 Formalization
+
+Builds cleanly with zero Mathlib dependencies via `nix shell nixpkgs#lean4`:
+
+```bash
+nix shell nixpkgs#lean4 -c bash lean/build.sh
+```
+
+Main theorems in `lean/MainTheorem.lean` (`namespace IndSat.Gm`):
+- `gm_induced_saturated_iff`
+- `choi_gm_corollary`
+- `exists_indsat_even_cycle_le`
+
+All three depend solely on `[propext, Classical.choice, Quot.sound]`.
+
+### LaTeX Paper
+
+```bash
+nix shell nixpkgs#texliveSmall -c bash -c 'cd paper && pdflatex main && bibtex main && pdflatex main && pdflatex main'
 ```
 
 ## Local Build Note (NixOS / FHS Environment)

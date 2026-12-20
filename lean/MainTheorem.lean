@@ -21,7 +21,8 @@ theorem gm_induced_saturated_iff (t m : Nat) (ht : t ≥ 4) (hm : m ≥ 3) :
     (Gm m hm).IsInducedSaturated (2 * t) ↔
       t + 1 ≤ m ∧ m ≤ 4 * t - 1 ∧ ¬(m ≤ 2 * t ∧ m % 3 = (2 * t) % 3) := by
   constructor
-  · intro ⟨hfree, hadd, _⟩
+  · intro hsat
+    have ⟨_, hfree, hadd, _⟩ := hsat
     refine ⟨?_, ?_, ?_⟩
     · -- Necessity of `t + 1 ≤ m`
       by_cases hlt : m ≤ t - 1
@@ -40,14 +41,7 @@ theorem gm_induced_saturated_iff (t m : Nat) (ht : t ≥ 4) (hm : m ≥ 3) :
         · omega
     · -- Necessity of `m ≤ 4 * t - 1`
       by_cases hge : m ≥ 4 * t
-      · exfalso
-        exact not_addSat_of_ge_four_t ht hm hge
-          (hadd _ _ (mkV_ne_of_lt hm (by omega) (by omega) (Or.inl (by omega)))
-            (by rw [adj_mkV_lt_iff hm (by omega) (by omega)]
-                rintro (⟨h, _, _⟩ | ⟨h, _⟩ | ⟨h, _⟩)
-                · omega
-                · rw [Nat.mod_eq_of_lt (by omega)] at h; omega
-                · rw [Nat.mod_eq_of_lt (by omega)] at h; omega))
+      · exfalso; exact not_addSat_of_ge_four_t hm (by omega) hge hsat
       · omega
     · -- Necessity of `¬(m ≤ 2 * t ∧ m % 3 = (2 * t) % 3)`
       rintro ⟨hle, hmod⟩
@@ -68,19 +62,19 @@ theorem gm_induced_saturated_iff (t m : Nat) (ht : t ≥ 4) (hm : m ≥ 3) :
         exact not_addSat_of_lt_t ht hm hlt (hadd _ _ hne hnad)
       · omega
   · rintro ⟨hlo, hhi, hforb⟩
-    refine isInducedSaturated_of_orbits m hm (2 * t) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine isInducedSaturated_of_orbits hm (by omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · -- `C_{2t}`-free (Proposition 3.4)
       intro hcyc
       rcases (hasInducedCycle_iff hm ht).mp hcyc with heq | ⟨_, hle, hmod⟩
       · omega
       · exact hforb ⟨hle, hmod⟩
-    · exact delSat_M ht hlo
-    · exact delSat_C ht hlo
     · exact addSat_010 ht hlo
     · exact addSat_011 ht hlo
     · exact addSat_110 ht hlo
     · intro d hd1 hd2
       exact addSat_d ht hlo hhi hforb hd1 hd2
+    · exact delSat_M ht hlo
+    · exact delSat_C ht hlo
 
 /-- **Corollary (Choi, arXiv:2608.24202):**
     For every `q ≥ 3`, `G_{2q}` (`n = 8q`) is `C_{2(q+1)}`-induced-saturated. -/
@@ -93,7 +87,7 @@ theorem choi_gm_corollary (q : Nat) (hq : q ≥ 3) :
     For every `t ≥ 4`, there exists a `C_{2t}`-induced-saturated graph `G_m`
     with `4m ≤ 4t + 4` when `t ≢ 1 (mod 3)` and `4m ≤ 4t + 8` when `t ≡ 1 (mod 3)`. -/
 theorem exists_indsat_even_cycle_le (t : Nat) (ht : t ≥ 4) :
-    ∃ m (hm : m ≥ 3), (Gm m hm).IsInducedSaturated (2 * t) ∧
+    ∃ (m : Nat) (hm : m ≥ 3), (Gm m hm).IsInducedSaturated (2 * t) ∧
       4 * m ≤ if t % 3 = 1 then 4 * t + 8 else 4 * t + 4 := by
   by_cases h1 : t % 3 = 1
   · refine ⟨t + 2, by omega, ?_, by simp [h1]; omega⟩

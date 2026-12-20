@@ -93,3 +93,26 @@ Following the discovery of Ilkyoo Choi's `arXiv:2608.24202` (Aug 25, 2026), whic
 - **LaTeX Paper (`paper/main.tex` -> `paper/main.pdf`):** 29-page draft by Alistaire Lao compiled cleanly with zero LaTeX errors, zero undefined references/citations, and zero BibTeX warnings. Needs final update to the Lean 4 status paragraph once `lean/build.sh` finishes.
 - **Lean 4 Formalization (`lean/`):** All 10 modules written with zero Mathlib, zero `sorry`, zero `axiom`, zero `native_decide`. Status at quota checkpoint: 7/10 modules compile cleanly (`Basic`, `Gm`, `GmLemmas`, `GmCounting`, `GmFree`, `GmCerts`, `PathKit`); `GmAddSat.lean` fails around lines 1139–1363 (minor tactic/rewrite/omega errors); `GmSmallRing.lean` and `MainTheorem.lean` pending rebuild after fixing `GmAddSat.lean`.
 - **Quota Note:** `lean` and `monitor` hit the 5-hour third-party usage limit on Claude models (`RESOURCE_EXHAUSTED`), and Gemini models dropped to 4% remaining (resets 2026-12-19T19:35:14Z). Saving and pushing everything cleanly now.
+
+---
+
+## 2026-12-20 — Final Completion (Lean 4 + Paper + Final Push)
+
+### Lean 4 Formalization — COMPLETE (`@lean`, #43)
+- `bash lean/build.sh` exits `0` on **Lean 4.35.0** with **zero Mathlib**, **zero `sorry`/`admit`/`axiom`/`native_decide`** (only doc-comment mentions of "zero `sorry`").
+- **10/10 modules, 8,398 lines total** (`lean/*.lean`):
+  - `Basic.lean` (432), `Gm.lean` (619), `GmLemmas.lean` (308), `GmCounting.lean` (1042), `GmFree.lean` (986), `GmCerts.lean` (317), `PathKit.lean` (590), `GmAddSat.lean` (2338), `GmSmallRing.lean` (1662), `MainTheorem.lean` (104).
+- Verified `#print axioms` output in `lean/MainTheorem.lean`:
+  - `'IndSat.Gm.gm_induced_saturated_iff' depends on axioms: [propext, Classical.choice, Quot.sound]`
+  - `'IndSat.Gm.choi_gm_corollary' depends on axioms: [propext, Classical.choice, Quot.sound]`
+  - `'IndSat.Gm.exists_indsat_even_cycle_le' depends on axioms: [propext, Classical.choice, Quot.sound]`
+
+### LaTeX Paper — COMPLETE (`@paper`, #44)
+- Compiled `paper/main.tex` → **`paper/main.pdf` (30 pages, 730,226 bytes)** via `nix shell nixpkgs#texliveSmall` (`pdflatex` / `bibtex` / `pdflatex` / `pdflatex`).
+- Authored by **Alistaire Lao** (`laoyuanalistaire@gmail.com`).
+- Build log quality: `EXIT=0`, **0 errors, 0 LaTeX/package warnings, 0 undefined citations/refs, 0 overfull `\hbox`es, 0 `??`**, **12/12** BibTeX entries cited (`paper/refs.bib`), **3 TikZ figures**.
+- Integrates Choi (`arXiv:2608.24202`) & FHHSP (`arXiv:2505.24100`) attribution, lower bound $n_{\min}(C_{2t}) \ge 2t+2$, complete $G_m$ iff theorem, $D_2(\mathrm{Cox})$ identification, complete girth-4 $\Gamma_d$ theorem, verified sparse/record-small tables ($C_4$–$C_{30}$), C++20 verifier summary, exact Lean 4 module list & `#print axioms`, and 5 open questions.
+
+### Final Repository Status
+- Commit `bd4875e` preserved; final commit adds completed `lean/{GmAddSat,GmSmallRing,MainTheorem}.lean`, `paper/{main.tex,main.pdf}`, and updated `README.md` / `logs/research_log.md` (no `.lake/` or LaTeX aux files committed).
+- Pushed cleanly to `origin/main` (`https://github.com/yuzyayvri/even-cycle-indsat.git`).
