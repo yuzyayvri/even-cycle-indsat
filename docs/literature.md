@@ -128,7 +128,7 @@ From the Princeton Barbados Graph Theory Workshop open problems page (search sni
 
 ## 8. Inventory of `data/known/`
 
-All files use simple 0-indexed edge-list format (`#` comments, `n m` header, `m` edge lines `u v`), and **all 8/8 pass** `src/verify/verify_indsat` (confirmed by `@verifier`, board #11 and #13; Choi $G_7, G_8$ also pass in `selftest`):
+All files use simple 0-indexed edge-list format (`#` comments, `n m` header, `m` edge lines `u v`), and all 8 pass `src/verify/verify_indsat` (Choi $G_7, G_8$ are also covered by `src/verify/selftest`):
 
 | File | Target | $n$ | $m$ | Deg | Diam | Triangles | Provenance |
 |---|---|---:|---:|---:|---:|---|---|
@@ -143,7 +143,7 @@ All files use simple 0-indexed edge-list format (`#` comments, `n m` header, `m`
 
 ---
 
-## 9. Novelty Verification for Post-Pivot Results
+## 9. Novelty Verification for Follow-Up Results
 
 Targeted searches (arXiv, EJC, web) as of December 2026 found **no prior mention** of any of the following:
 1. **$D_2(\text{Coxeter})$ identification of the 28-vertex $C_{10}$-induced-saturated graph:** No paper or note identifies the graph in Fig. 2 (`c10saturated.pdf`) of `arXiv:2505.24100v2` as the distance-$2$ graph of the Coxeter graph (Coxeter 1983); indeed, `arXiv:2505.24100v2` footnote 1 explicitly notes the authors did not recognize it as a variant of a known graph.

@@ -1,8 +1,7 @@
 /-
   Non-edge orbit certificates `σ_d`: induced `P_{2t}` from `0^{00}` to `d^{00}`
   for all `t ≥ 4`, `t + 1 ≤ m ≤ 4*t - 1`, `¬(m ≤ 2*t ∧ m % 3 = (2*t) % 3)`,
-  and `2 ≤ d ≤ m / 2` (Section 5.2 of `02_gm_complete_theorem.md`).
-  Built compositionally from `PathKit.IndPath` — zero `sorry`, zero Mathlib.
+  and `2 ≤ d ≤ m / 2`, built compositionally from `PathKit.IndPath`.
 -/
 
 import PathKit
@@ -25,16 +24,16 @@ private theorem adj_mkV_small_iff {m : Nat} (hm : m ≥ 3) {i j : Nat}
     (hi : i + 1 < m) (hj : j + 1 < m) (a b c d : Bool) :
     (Gm m hm).adj (mkV m hm i a b) (mkV m hm j c d) ↔
       (j = i ∧ c = a ∧ d = !b) ∨ (i + 1 = j ∧ b = c) ∨ (j + 1 = i ∧ d = a) := by
-  rw [adj_mkV_nat_iff hm (by omega) (by omega), if_pos hi, if_pos hj]
+  rw [adj_mkV_nat_iff hm (by omega) (by omega), ite_eq_left hi, ite_eq_left hj]
 
 private theorem adj_step_fwd {m : Nat} (hm : m ≥ 3) {i : Nat} (hi : i + 1 < m) (a b d : Bool) :
     (Gm m hm).adj (mkV m hm i a b) (mkV m hm (i + 1) b d) :=
-  (adj_mkV_nat_iff hm (by omega) (by omega) a b b d).mpr (Or.inr (Or.inl ⟨by rw [if_pos hi], rfl⟩))
+  (adj_mkV_nat_iff hm (by omega) (by omega) a b b d).mpr (Or.inr (Or.inl ⟨by rw [ite_eq_left hi], rfl⟩))
 
 private theorem adj_step_wrap {m : Nat} (hm : m ≥ 3) (a b d : Bool) :
     (Gm m hm).adj (mkV m hm (m - 1) a b) (mkV m hm 0 b d) :=
   (adj_mkV_nat_iff hm (by omega) (by omega) a b b d).mpr
-    (Or.inr (Or.inl ⟨by rw [if_neg (by omega)], rfl⟩))
+    (Or.inr (Or.inl ⟨by rw [ite_eq_right (by omega)], rfl⟩))
 
 private theorem adj_intra {m : Nat} (hm : m ≥ 3) {i : Nat} (hi : i < m) (a b : Bool) :
     (Gm m hm).adj (mkV m hm i a b) (mkV m hm i a (!b)) :=
@@ -102,8 +101,8 @@ private def suffR_lt {m : Nat} (hm : m ≥ 3) (d s : Nat) (hd : 1 ≤ d) (hs1 : 
           · exfalso
             rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨_, h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
             · exact Bool.false_ne_true h.symm
-            · rw [if_pos (by omega)] at h; omega
-            · rw [if_pos (by omega)] at h; omega
+            · rw [ite_eq_left (by omega)] at h; omega
+            · rw [ite_eq_left (by omega)] at h; omega
           · rfl)
     let P3 := P2.snoc (mkV m hm (d + 1) false true)
       ((Gm m hm).symm (adj_step_fwd hm (by omega) false true false))
@@ -117,14 +116,14 @@ private def suffR_lt {m : Nat} (hm : m ≥ 3) (d s : Nat) (hd : 1 ≤ d) (hs1 : 
           · exfalso
             rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨_, h⟩
             · omega
-            · rw [if_pos (by omega)] at h; omega
+            · rw [ite_eq_left (by omega)] at h; omega
             · exact Bool.false_ne_true h.symm
           · exfalso
             exact ne_of_block_gap hm (by omega) (by omega) (by omega)
               (by by_cases hw : d + 3 + 1 < m
-                  · rw [if_pos hw]; omega
-                  · rw [if_neg hw]; omega)
-              (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+                  · rw [ite_eq_left hw]; omega
+                  · rw [ite_eq_right hw]; omega)
+              (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · rfl)
     let P4 := P3.snoc (mkV m hm d false false)
       ((Gm m hm).symm (adj_step_fwd hm (by omega) false false true))
@@ -139,21 +138,21 @@ private def suffR_lt {m : Nat} (hm : m ≥ 3) (d s : Nat) (hd : 1 ≤ d) (hs1 : 
           · exfalso
             exact ne_of_block_gap hm (by omega) (by omega) (by omega)
               (by by_cases hw : d + 2 + 1 < m
-                  · rw [if_pos hw]; omega
-                  · rw [if_neg hw]; omega)
-              (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+                  · rw [ite_eq_left hw]; omega
+                  · rw [ite_eq_right hw]; omega)
+              (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · exfalso
             exact ne_of_block_gap hm (by omega) (by omega) (by omega)
               (by by_cases hw : d + 3 + 1 < m
-                  · rw [if_pos hw]; omega
-                  · rw [if_neg hw]; omega)
-              (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+                  · rw [ite_eq_left hw]; omega
+                  · rw [ite_eq_right hw]; omega)
+              (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · exfalso
             exact ne_of_block_gap hm (by omega) (by omega) (by omega)
               (by by_cases hw : d + 2 + 1 < m
-                  · rw [if_pos hw]; omega
-                  · rw [if_neg hw]; omega)
-              (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+                  · rw [ite_eq_left hw]; omega
+                  · rw [ite_eq_right hw]; omega)
+              (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · rfl)
     ⟨P4,
      by simp [P4, P3, P2, P1, P0, IndPath.snoc, IndPath.append, IndPath.single]; omega,
@@ -200,15 +199,15 @@ private def suffR_lt {m : Nat} (hm : m ≥ 3) (d s : Nat) (hd : 1 ≤ d) (hs1 : 
           rcases hy with rfl | rfl
           · rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
             · omega
-            · rw [if_pos (by omega)] at h; exact ⟨by rw [hlast]; congr 1; omega, rfl⟩
+            · rw [ite_eq_left (by omega)] at h; exact ⟨by rw [hlast]; congr 1; omega, rfl⟩
             · split at h <;> omega
           · exfalso
             rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨_, h, _⟩ | ⟨_, h⟩ | ⟨h, _⟩
             · exact Bool.false_ne_true h.symm
             · exact Bool.false_ne_true h
             · by_cases hw : s - 1 + 1 < m
-              · rw [if_pos hw] at h; omega
-              · rw [if_neg hw] at h; omega)
+              · rw [ite_eq_left hw] at h; omega
+              · rw [ite_eq_right hw] at h; omega)
     let B := A.append bot
       (by rw [IndPath.append_last, runNeg_head]
           simp [tip, IndPath.snoc, IndPath.append, IndPath.single, IndPath.last]
@@ -242,11 +241,11 @@ private def suffR_lt {m : Nat} (hm : m ≥ 3) (d s : Nat) (hd : 1 ≤ d) (hs1 : 
               rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
               · omega
               · split at h <;> omega
-              · rw [if_pos (by omega)] at h; omega
+              · rw [ite_eq_left (by omega)] at h; omega
             · rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
               · omega
               · split at h <;> omega
-              · rw [if_pos (by omega)] at h; exact ⟨hAlast.symm, by rw [hBhead]; congr 1; omega⟩)
+              · rw [ite_eq_left (by omega)] at h; exact ⟨hAlast.symm, by rw [hBhead]; congr 1; omega⟩)
     let C := B.append tail
       (by rw [IndPath.append_last, runNeg_last]
           simp [tail, IndPath.snoc, IndPath.append, IndPath.single, IndPath.head]
@@ -278,29 +277,29 @@ private def suffR_lt {m : Nat} (hm : m ≥ 3) (d s : Nat) (hd : 1 ≤ d) (hs1 : 
                 · exact absurd h (by decide)
               · exact ne_of_block_gap hm (by omega) (by omega) (by omega)
                   (by by_cases hw : q + 1 < m
-                      · rw [if_pos hw]; omega
-                      · rw [if_neg hw]; omega)
-                  (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+                      · rw [ite_eq_left hw]; omega
+                      · rw [ite_eq_right hw]; omega)
+                  (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
             · simp [tip, IndPath.snoc, IndPath.append, IndPath.single] at hx2
               rcases hx2 with rfl | rfl <;> rcases hy with rfl | rfl <;>
                 exact ne_of_block_gap hm (by omega) (by omega) (by omega)
-                  (by first | (rw [if_pos (by omega)]; omega)
+                  (by first | (rw [ite_eq_left (by omega)]; omega)
                             | (by_cases hw : s + 1 < m
-                               · rw [if_pos hw]; omega
-                               · rw [if_neg hw]; omega))
-                  (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+                               · rw [ite_eq_left hw]; omega
+                               · rw [ite_eq_right hw]; omega))
+                  (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · rcases (mem_runNeg_iff hm _ _ _ _ _ x).mp hxB with ⟨r, hr1, hr2, rfl⟩
             rcases hy with rfl | rfl
             · rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
               · omega
               · split at h <;> omega
-              · rw [if_pos (by omega)] at h; exact ⟨by rw [hBlast]; congr 1; omega, rfl⟩
+              · rw [ite_eq_left (by omega)] at h; exact ⟨by rw [hBlast]; congr 1; omega, rfl⟩
             · exfalso
               exact ne_of_block_gap hm (by omega) (by omega) (by omega)
                 (by by_cases hw : r + 1 < m
-                    · rw [if_pos hw]; omega
-                    · rw [if_neg hw]; omega)
-                (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj)
+                    · rw [ite_eq_left hw]; omega
+                    · rw [ite_eq_right hw]; omega)
+                (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj)
     ⟨C,
      by simp only [C, B, A, IndPath.append_length, top, bot, runPos_length, runNeg_length]
         simp [tip, tail, IndPath.snoc, IndPath.append, IndPath.single]; omega,
@@ -361,8 +360,8 @@ private def suffR_eq_m {m : Nat} (hm : m ≥ 3) (d : Nat) (hd : 2 ≤ d) (hdm : 
           · exfalso
             rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨_, h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
             · exact Bool.false_ne_true h.symm
-            · rw [if_neg (by omega)] at h; omega
-            · rw [if_neg (by omega)] at h; omega
+            · rw [ite_eq_right (by omega)] at h; omega
+            · rw [ite_eq_right (by omega)] at h; omega
           · rfl)
     let P3 := P2.snoc (mkV m hm (d + 1) false true)
       ((Gm m hm).symm (adj_step_fwd hm (by omega) false true true))
@@ -376,11 +375,11 @@ private def suffR_eq_m {m : Nat} (hm : m ≥ 3) (d : Nat) (hd : 2 ≤ d) (hdm : 
           · exfalso
             rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨_, h⟩
             · omega
-            · rw [if_neg (by omega)] at h; omega
+            · rw [ite_eq_right (by omega)] at h; omega
             · exact Bool.false_ne_true h.symm
           · exfalso
             exact ne_of_block_gap hm (by omega) (by omega) (by omega)
-              (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+              (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · rfl)
     let P4 := P3.snoc (mkV m hm d false false)
       ((Gm m hm).symm (adj_step_fwd hm (by omega) false false true))
@@ -394,13 +393,13 @@ private def suffR_eq_m {m : Nat} (hm : m ≥ 3) (d : Nat) (hd : 2 ≤ d) (hdm : 
           rcases hx with rfl | rfl | rfl | rfl
           · exfalso
             exact ne_of_block_gap hm (by omega) (by omega) (by omega)
-              (by rw [if_neg (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+              (by rw [ite_eq_right (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · exfalso
             exact ne_of_block_gap hm (by omega) (by omega) (by omega)
-              (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+              (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · exfalso
             exact ne_of_block_gap hm (by omega) (by omega) (by omega)
-              (by rw [if_neg (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+              (by rw [ite_eq_right (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · rfl)
     ⟨P4,
      by simp [P4, P3, P2, P1, P0, IndPath.snoc, IndPath.append, IndPath.single]; omega,
@@ -443,11 +442,11 @@ private def suffR_eq_m {m : Nat} (hm : m ≥ 3) (d : Nat) (hd : 2 ≤ d) (hdm : 
           rcases hy with rfl | rfl
           · rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
             · omega
-            · rw [if_pos (by omega)] at h; exact ⟨by rw [hlast]; congr 1; omega, rfl⟩
-            · rw [if_neg (by omega)] at h; omega
+            · rw [ite_eq_left (by omega)] at h; exact ⟨by rw [hlast]; congr 1; omega, rfl⟩
+            · rw [ite_eq_right (by omega)] at h; omega
           · exfalso
             exact ne_of_block_gap hm (by omega) (by omega) (by omega)
-              (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj)
+              (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj)
     let B := A.append bot
       (by rw [IndPath.append_last, runNeg_head]
           simp [tip, IndPath.snoc, IndPath.append, IndPath.single, IndPath.last]
@@ -477,14 +476,14 @@ private def suffR_eq_m {m : Nat} (hm : m ≥ 3) (d : Nat) (hd : 2 ≤ d) (hdm : 
             · exfalso
               rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨_, h, _⟩ | ⟨hl, _⟩ | ⟨_, h⟩
               · exact absurd h (by decide)
-              · rw [if_neg (by omega)] at hl; omega
+              · rw [ite_eq_right (by omega)] at hl; omega
               · exact absurd h (by decide)
             · rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
               · omega
-              · rw [if_pos (by omega)] at h; omega
+              · rw [ite_eq_left (by omega)] at h; omega
               · by_cases hr_last : r = m - 1
                 · exact ⟨hAlast.symm, by rw [hBhead, hr_last]⟩
-                · rw [if_pos (by omega)] at h; omega)
+                · rw [ite_eq_left (by omega)] at h; omega)
     let C := B.append tail
       (by rw [IndPath.append_last, runNeg_last]
           simp [tail, IndPath.snoc, IndPath.append, IndPath.single, IndPath.head]
@@ -511,33 +510,33 @@ private def suffR_eq_m {m : Nat} (hm : m ≥ 3) (d : Nat) (hd : 2 ≤ d) (hdm : 
               rcases hy with rfl | rfl
               · rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨_, h⟩
                 · omega
-                · rw [if_pos (by omega)] at h; omega
+                · rw [ite_eq_left (by omega)] at h; omega
                 · exact absurd h (by decide)
               · exact ne_of_block_gap hm (by omega) (by omega) (by omega)
-                  (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+                  (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
             · simp [tip, IndPath.snoc, IndPath.append, IndPath.single] at hx2
               rcases hx2 with rfl | rfl <;> rcases hy with rfl | rfl <;>
                 exact ne_of_block_gap hm (by omega) (by omega) (by omega)
-                  (by first | (rw [if_neg (by omega)]; omega) | (rw [if_pos (by omega)]; omega))
-                  (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+                  (by first | (rw [ite_eq_right (by omega)]; omega) | (rw [ite_eq_left (by omega)]; omega))
+                  (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · rcases (mem_runNeg_iff hm _ _ _ _ _ x).mp hxB with ⟨r, hr1, hr2, rfl⟩
             rcases hy with rfl | rfl
             · rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
               · omega
               · by_cases hr_last : r = m - 1
-                · rw [if_neg (by omega)] at h; omega
-                · rw [if_pos (by omega)] at h; omega
-              · rw [if_pos (by omega)] at h; exact ⟨by rw [hBlast]; congr 1; omega, rfl⟩
+                · rw [ite_eq_right (by omega)] at h; omega
+                · rw [ite_eq_left (by omega)] at h; omega
+              · rw [ite_eq_left (by omega)] at h; exact ⟨by rw [hBlast]; congr 1; omega, rfl⟩
             · exfalso
               exact ne_of_block_gap hm (by omega) (by omega) (by omega)
                 (by by_cases hr_last : r = m - 1
-                    · rw [if_neg (by omega)]; omega
-                    · rw [if_pos (by omega)]; omega)
-                (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj)
+                    · rw [ite_eq_right (by omega)]; omega
+                    · rw [ite_eq_left (by omega)]; omega)
+                (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj)
     ⟨C,
      by simp only [C, B, A, IndPath.append_length, top, bot, runPos_length, runNeg_length]
         simp [tip, tail, IndPath.snoc, IndPath.append, IndPath.single]; omega,
-     by simp only [C, B, A, IndPath.append_head, if_neg hbase]; exact runPos_head hm _ _ _ _ _,
+     by simp only [C, B, A, IndPath.append_head, ite_eq_right hbase]; exact runPos_head hm _ _ _ _ _,
      by simp only [C, IndPath.append_last]; rfl,
      by intro v hv
         rcases (IndPath.mem_append_iff _ _ _ _ _ v).mp hv with hB | hT
@@ -585,7 +584,7 @@ private def leftTurn {m : Nat} (hm : m ≥ 3) (s : Nat) (hs1 : 1 ≤ s) (hs2 : s
           · exfalso
             rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨_, h⟩
             · omega
-            · rw [if_pos (by omega)] at h; omega
+            · rw [ite_eq_left (by omega)] at h; omega
             · exact Bool.false_ne_true h.symm
           · rfl)
     let P3 := P2.snoc (mkV m hm 0 true true)
@@ -600,13 +599,13 @@ private def leftTurn {m : Nat} (hm : m ≥ 3) (s : Nat) (hs1 : 1 ≤ s) (hs2 : s
           · exfalso
             rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨_, h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
             · exact Bool.false_ne_true h.symm
-            · rw [if_pos (by omega)] at h; omega
-            · rw [if_pos (by omega)] at h; omega
+            · rw [ite_eq_left (by omega)] at h; omega
+            · rw [ite_eq_left (by omega)] at h; omega
           · exfalso
             rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨_, h⟩ | ⟨h, _⟩
             · omega
             · exact Bool.false_ne_true h
-            · rw [if_pos (by omega)] at h; omega
+            · rw [ite_eq_left (by omega)] at h; omega
           · rfl)
     ⟨P3,
      by simp [P3, P2, P1, P0, IndPath.snoc, IndPath.append, IndPath.single]; omega,
@@ -631,10 +630,10 @@ private def leftTurn {m : Nat} (hm : m ≥ 3) (s : Nat) (hs1 : 1 ≤ s) (hs2 : s
           rcases (mem_runNeg_iff hm _ _ _ _ _ y).mp hy with ⟨q, hq1, hq2, rfl⟩
           rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
           · omega
-          · rw [if_pos (by omega)] at h; omega
+          · rw [ite_eq_left (by omega)] at h; omega
           · by_cases hq_last : q = m - 1
             · rw [hq_last, runNeg_head]
-            · rw [if_pos (by omega)] at h; omega)
+            · rw [ite_eq_left (by omega)] at h; omega)
     let P2 := P1.snoc (mkV m hm (m - s) false true)
       (by have hl : P1.last = mkV m hm (m - s) false false :=
             (IndPath.append_last (IndPath.single _) top _ _ _).trans (runNeg_last hm _ _ _ _ _)
@@ -655,17 +654,17 @@ private def leftTurn {m : Nat} (hm : m ≥ 3) (s : Nat) (hs1 : 1 ≤ s) (hs2 : s
           · exfalso
             rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
             · omega
-            · rw [if_pos (by omega)] at h; omega
+            · rw [ite_eq_left (by omega)] at h; omega
             · by_cases hw : m - s + 1 < m
-              · rw [if_pos hw] at h; omega
-              · rw [if_neg hw] at h; omega
+              · rw [ite_eq_left hw] at h; omega
+              · rw [ite_eq_right hw] at h; omega
           · rcases (mem_runNeg_iff hm _ _ _ _ _ x).mp hmem with ⟨q, hq1, hq2, rfl⟩
             rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨_, h⟩
             · rw [hlast]; congr 1; omega
             · exfalso
               by_cases hw : q + 1 < m
-              · rw [if_pos hw] at h; omega
-              · rw [if_neg hw] at h; omega
+              · rw [ite_eq_left hw] at h; omega
+              · rw [ite_eq_right hw] at h; omega
             · exfalso; exact Bool.false_ne_true h.symm)
     let P3 := P2.append bot
       (by have hlast : P2.last = mkV m hm (m - s) false true := IndPath.append_last P1 (IndPath.single _) _ _ _
@@ -688,7 +687,7 @@ private def leftTurn {m : Nat} (hm : m ≥ 3) (s : Nat) (hs1 : 1 ≤ s) (hs2 : s
           · exfalso
             rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨_, h⟩
             · omega
-            · rw [if_pos (by omega)] at h; omega
+            · rw [ite_eq_left (by omega)] at h; omega
             · exact Bool.false_ne_true h.symm
           · exfalso
             rcases (mem_runNeg_iff hm _ _ _ _ _ x).mp hmem with ⟨q, hq1, hq2, rfl⟩
@@ -698,10 +697,10 @@ private def leftTurn {m : Nat} (hm : m ≥ 3) (s : Nat) (hs1 : 1 ≤ s) (hs2 : s
             · exact Bool.false_ne_true h.symm
           · rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
             · omega
-            · rw [if_pos (by omega)] at h; exact ⟨hlast.symm, by rw [hhead]; congr 1; omega⟩
+            · rw [ite_eq_left (by omega)] at h; exact ⟨hlast.symm, by rw [hhead]; congr 1; omega⟩
             · by_cases hw : r + 1 < m
-              · rw [if_pos hw] at h; omega
-              · rw [if_neg hw] at h; omega)
+              · rw [ite_eq_left hw] at h; omega
+              · rw [ite_eq_right hw] at h; omega)
     let P4 := P3.snoc (mkV m hm 0 true true)
       (by rw [IndPath.append_last, runPos_last]
           have : m - s + 1 + (s - 1) - 1 = m - 1 := by omega
@@ -725,22 +724,22 @@ private def leftTurn {m : Nat} (hm : m ≥ 3) (s : Nat) (hs1 : 1 ≤ s) (hs2 : s
             rcases h1 with (rfl | hmem) | rfl
             · rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨_, h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
               · exact absurd h (by decide)
-              · rw [if_pos (by omega)] at h; omega
-              · rw [if_pos (by omega)] at h; omega
+              · rw [ite_eq_left (by omega)] at h; omega
+              · rw [ite_eq_left (by omega)] at h; omega
             · rcases (mem_runNeg_iff hm _ _ _ _ _ x).mp hmem with ⟨q, hq1, hq2, rfl⟩
               rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨_, h⟩ | ⟨h, _⟩
               · omega
               · exact Bool.false_ne_true h
-              · rw [if_pos (by omega)] at h; omega
+              · rw [ite_eq_left (by omega)] at h; omega
             · exact ne_of_block_gap hm (by omega) (by omega) (by omega)
-                (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+                (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · rcases (mem_runPos_iff hm _ _ _ _ _ x).mp h2 with ⟨r, hr1, hr2, rfl⟩
             rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
             · omega
             · by_cases hw : r + 1 < m
-              · rw [if_pos hw] at h; omega
+              · rw [ite_eq_left hw] at h; omega
               · rw [hlast]; congr 1; omega
-            · rw [if_pos (by omega)] at h; omega)
+            · rw [ite_eq_left (by omega)] at h; omega)
     ⟨P4,
      by simp only [P4, P3, P2, P1, IndPath.snoc, IndPath.cons, IndPath.append_length,
           top, bot, runNeg_length, runPos_length, IndPath.single, List.length_singleton]; omega,
@@ -803,7 +802,7 @@ private def attachSuffRLt {m : Nat} (hm : m ≥ 3) (d s : Nat) (hd : 2 ≤ d) (h
       · rcases hqd rfl with ⟨rfl, rfl⟩; rcases hrd (by omega) with ⟨rfl, _⟩; exact (Bool.false_ne_true h2).elim
       · rcases hqd1 rfl with ⟨rfl, rfl⟩; rcases hrd1 (by omega) with ⟨rfl, _⟩; exact (Bool.false_ne_true h2).elim
     · by_cases hw : q + 1 < m
-      · rw [if_pos hw] at h1
+      · rw [ite_eq_left hw] at h1
         have hq_cases : q = d - 1 ∨ q = d ∨ q = d + 1 := by omega
         rcases hq_cases with hqm | rfl | rfl
         · have hb := hqdm hqm
@@ -818,15 +817,15 @@ private def attachSuffRLt {m : Nat} (hm : m ≥ 3) (d s : Nat) (hd : 2 ≤ d) (h
           · exact ⟨hlast.symm, by rw [show r = d + 2 by omega]; exact S.property.2.1.symm⟩
           · exact (Bool.false_ne_true h2).elim
           · exact (Bool.false_ne_true h2).elim
-      · rw [if_neg hw] at h1; omega
+      · rw [ite_eq_right hw] at h1; omega
     · by_cases hw : r + 1 < m
-      · rw [if_pos hw] at h1
+      · rw [ite_eq_left hw] at h1
         have hrd' : r = d := by omega
         have hqd1' : q = d + 1 := by omega
         rcases hrd hrd' with ⟨_, rfl⟩
         rcases hqd1 hqd1' with ⟨rfl, _⟩
         exact (Bool.false_ne_true h2).elim
-      · rw [if_neg hw] at h1
+      · rw [ite_eq_right hw] at h1
         have hq0' : q = 0 := h1.symm
         have hrs' : r = s := by omega
         rcases hq0 hq0' with rfl
@@ -883,9 +882,9 @@ private def attachSuffREqM {m : Nat} (hm : m ≥ 3) (d : Nat) (hd : 2 ≤ d) (hd
       rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h1, h2, _⟩ | ⟨h1, _⟩ | ⟨h1, h2⟩
       · rcases hq0 h1.symm with ⟨ha, _⟩; exact Bool.false_ne_true (ha.symm.trans h2.symm)
       · by_cases hw : q + 1 < m
-        · rw [if_pos hw] at h1; omega
-        · rw [if_neg hw] at h1; omega
-      · rw [if_pos (by omega)] at h1
+        · rw [ite_eq_left hw] at h1; omega
+        · rw [ite_eq_right hw] at h1; omega
+      · rw [ite_eq_left (by omega)] at h1
         rcases hq1 h1.symm with rfl; exact Bool.false_ne_true h2.symm
     · rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h1, h2, _⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
       · have hqr : q = d ∨ q = d + 1 := by omega
@@ -893,7 +892,7 @@ private def attachSuffREqM {m : Nat} (hm : m ≥ 3) (d : Nat) (hd : 2 ≤ d) (hd
         · rcases hqd rfl with ⟨rfl, rfl⟩; rcases hrd (by omega) with ⟨rfl, _⟩; exact (Bool.false_ne_true h2).elim
         · rcases hqd1 rfl with ⟨rfl, rfl⟩; rcases hrd1 (by omega) with ⟨rfl, _⟩; exact (Bool.false_ne_true h2).elim
       · by_cases hw : q + 1 < m
-        · rw [if_pos hw] at h1
+        · rw [ite_eq_left hw] at h1
           have hq_cases : q = d - 1 ∨ q = d ∨ q = d + 1 := by omega
           rcases hq_cases with hqm | rfl | rfl
           · have hb := hqdm hqm
@@ -904,16 +903,16 @@ private def attachSuffREqM {m : Nat} (hm : m ≥ 3) (d : Nat) (hd : 2 ≤ d) (hd
             exact (Bool.false_ne_true h2.symm).elim
           · rcases hqd1 rfl with ⟨rfl, rfl⟩
             rcases hrd2 (by omega) with ⟨hm_ne, rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨hm_eq, rfl, rfl⟩
-            · exact ⟨hlast.symm, by rw [show r = d + 2 by omega, S.property.2.1, if_neg hm_ne]⟩
+            · exact ⟨hlast.symm, by rw [show r = d + 2 by omega, S.property.2.1, ite_eq_right hm_ne]⟩
             · exact (Bool.false_ne_true h2).elim
-            · exact ⟨hlast.symm, by rw [show r = d + 2 by omega, S.property.2.1, if_pos hm_eq]⟩
-        · rw [if_neg hw] at h1; omega
+            · exact ⟨hlast.symm, by rw [show r = d + 2 by omega, S.property.2.1, ite_eq_left hm_eq]⟩
+        · rw [ite_eq_right hw] at h1; omega
       · by_cases hw : r + 1 < m
-        · rw [if_pos hw] at h1
+        · rw [ite_eq_left hw] at h1
           rcases hrd (by omega) with ⟨_, rfl⟩
           rcases hqd1 (by omega) with ⟨rfl, _⟩
           exact (Bool.false_ne_true h2).elim
-        · rw [if_neg hw] at h1
+        · rw [ite_eq_right hw] at h1
           have he := hrm1 (by omega)
           rcases hq0 h1.symm with ⟨rfl, _⟩
           rw [he] at h2
@@ -947,13 +946,13 @@ private theorem caseB_even {t m d : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
         · exfalso; rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨_, h⟩ | ⟨h, _⟩
           · omega
           · exact Bool.false_ne_true h
-          · rw [if_pos (by omega)] at h; omega
+          · rw [ite_eq_left (by omega)] at h; omega
         · exact L.property.2.2.1.symm
         · exfalso; exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
             (by by_cases hw : q + 1 < m
-                · rw [if_pos hw]; omega
-                · rw [if_neg hw]; omega)
-            (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj)
+                · rw [ite_eq_left hw]; omega
+                · rw [ite_eq_right hw]; omega)
+            (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj)
   let Q := M.append R
     (by have hlast : M.last = mkV m hm3 1 true false := IndPath.append_last L.val (IndPath.single _) _ _ _
         rw [hlast, runPos_head]; exact adj_step_fwd hm3 (by omega) true false false)
@@ -973,18 +972,18 @@ private theorem caseB_even {t m d : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
         · exfalso
           rcases L.property.2.2.2 x hxL with rfl | rfl | ⟨q, a, b, hq1, hq2, rfl, _⟩
           · exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
-              (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+              (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
-              (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+              (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
               (by by_cases hw : q + 1 < m
-                  · rw [if_pos hw]; omega
-                  · rw [if_neg hw]; omega)
-              (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+                  · rw [ite_eq_left hw]; omega
+                  · rw [ite_eq_right hw]; omega)
+              (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
         · rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
           · omega
-          · rw [if_pos (by omega)] at h; exact ⟨hlast.symm, by rw [hhead]; congr 1; omega⟩
-          · rw [if_pos (by omega)] at h; omega)
+          · rw [ite_eq_left (by omega)] at h; exact ⟨hlast.symm, by rw [hhead]; congr 1; omega⟩
+          · rw [ite_eq_left (by omega)] at h; omega)
   exact Q.to_addEdge_cycle
     (by simp only [Q, M, IndPath.snoc, IndPath.append_length, IndPath.single, List.length_singleton,
           L.property.1, R, runPos_length]; omega)
@@ -1011,13 +1010,13 @@ private theorem caseB_odd {t m d : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
         · exfalso; rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨_, h⟩ | ⟨h, _⟩
           · omega
           · exact Bool.false_ne_true h
-          · rw [if_pos (by omega)] at h; omega
+          · rw [ite_eq_left (by omega)] at h; omega
         · exact L.property.2.2.1.symm
         · exfalso; exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
             (by by_cases hw : q + 1 < m
-                · rw [if_pos hw]; omega
-                · rw [if_neg hw]; omega)
-            (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj)
+                · rw [ite_eq_left hw]; omega
+                · rw [ite_eq_right hw]; omega)
+            (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj)
   let M2 := M1.snoc (mkV m hm3 2 true true)
     (by have hl : M1.last = mkV m hm3 1 true true := IndPath.append_last L.val (IndPath.single _) _ _ _
         rw [hl]; exact adj_step_fwd hm3 (by omega) true true true)
@@ -1033,14 +1032,14 @@ private theorem caseB_odd {t m d : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
         rcases hx with hxL | rfl
         · exfalso; rcases L.property.2.2.2 x hxL with rfl | rfl | ⟨q, a, b, hq1, hq2, rfl, _⟩
           · exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
-              (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+              (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
-              (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+              (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
               (by by_cases hw : q + 1 < m
-                  · rw [if_pos hw]; omega
-                  · rw [if_neg hw]; omega)
-              (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+                  · rw [ite_eq_left hw]; omega
+                  · rw [ite_eq_right hw]; omega)
+              (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
         · exact hl.symm)
   let M3 := M2.snoc (mkV m hm3 3 true true)
     (by have hl : M2.last = mkV m hm3 2 true true := IndPath.append_last M1 (IndPath.single _) _ _ _
@@ -1058,16 +1057,16 @@ private theorem caseB_odd {t m d : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
         rcases hx with (hxL | rfl) | rfl
         · exfalso; rcases L.property.2.2.2 x hxL with rfl | rfl | ⟨q, a, b, hq1, hq2, rfl, _⟩
           · exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
-              (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+              (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
-              (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+              (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
               (by by_cases hw : q + 1 < m
-                  · rw [if_pos hw]; omega
-                  · rw [if_neg hw]; omega)
-              (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+                  · rw [ite_eq_left hw]; omega
+                  · rw [ite_eq_right hw]; omega)
+              (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
         · exfalso; exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
-            (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+            (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
         · exact hl.symm)
   let M4 := M3.snoc (mkV m hm3 2 false true)
     (by have hl : M3.last = mkV m hm3 3 true true := IndPath.append_last M2 (IndPath.single _) _ _ _
@@ -1086,22 +1085,22 @@ private theorem caseB_odd {t m d : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
         rcases hx with ((hxL | rfl) | rfl) | rfl
         · exfalso; rcases L.property.2.2.2 x hxL with rfl | rfl | ⟨q, a, b, hq1, hq2, rfl, _⟩
           · exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
-              (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+              (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
-              (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+              (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
               (by by_cases hw : q + 1 < m
-                  · rw [if_pos hw]; omega
-                  · rw [if_neg hw]; omega)
-              (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+                  · rw [ite_eq_left hw]; omega
+                  · rw [ite_eq_right hw]; omega)
+              (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
         · exfalso; rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨_, h⟩ | ⟨h, _⟩
           · omega
           · exact Bool.false_ne_true h.symm
-          · rw [if_pos (by omega)] at h; omega
+          · rw [ite_eq_left (by omega)] at h; omega
         · exfalso; rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨_, h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
           · exact Bool.false_ne_true h
-          · rw [if_pos (by omega)] at h; omega
-          · rw [if_pos (by omega)] at h; omega
+          · rw [ite_eq_left (by omega)] at h; omega
+          · rw [ite_eq_left (by omega)] at h; omega
         · exact hl.symm)
   let R := runPos hm3 2 (d - 1) false (by omega) ⟨by omega, by omega⟩
   let Q := M4.append R
@@ -1125,18 +1124,18 @@ private theorem caseB_odd {t m d : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
         rcases hx with (((hxL | rfl) | rfl) | rfl) | rfl
         · exfalso; rcases L.property.2.2.2 x hxL with rfl | rfl | ⟨q, a, b, hq1, hq2, rfl, _⟩
           · exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
-              (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+              (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
-              (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+              (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
               (by by_cases hw : q + 1 < m
-                  · rw [if_pos hw]; omega
-                  · rw [if_neg hw]; omega)
-              (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+                  · rw [ite_eq_left hw]; omega
+                  · rw [ite_eq_right hw]; omega)
+              (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
         · exfalso; rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨_, h⟩ | ⟨h, _⟩
           · omega
           · exact Bool.false_ne_true h.symm
-          · rw [if_pos (by omega)] at h; omega
+          · rw [ite_eq_left (by omega)] at h; omega
         · exfalso; rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨_, h, _⟩ | ⟨_, h⟩ | ⟨_, h⟩
           · exact Bool.false_ne_true h
           · exact Bool.false_ne_true h.symm
@@ -1149,8 +1148,8 @@ private theorem caseB_odd {t m d : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
           · exact ⟨hl.symm, by rw [hh]; congr 1⟩
           · exact (Bool.false_ne_true h.symm).elim
           · by_cases hw : r + 1 < m
-            · rw [if_pos hw] at h; omega
-            · rw [if_neg hw] at h; omega)
+            · rw [ite_eq_left hw] at h; omega
+            · rw [ite_eq_right hw] at h; omega)
   exact Q.to_addEdge_cycle
     (by simp only [Q, M4, M3, M2, M1, IndPath.snoc, IndPath.append_length, IndPath.single,
           List.length_singleton, L.property.1, R, runPos_length]; omega)
@@ -1182,7 +1181,7 @@ private theorem not_adj_bool {m : Nat} (hm : m ≥ 3) {i j : Nat} (hi : i < m) (
   · exact h3 e1 e2
 
 /-- Helper: build `IndPath` from `v₀ :: v₁ :: ... :: v_{k-1}` when `k` is concrete (`Fin k`),
-    using a `Bool` decidable `ne` + `adj` checker over `Fin k`! -/
+    using a `Bool` decidable `ne` + `adj` checker over `Fin k`. -/
 private def mkFinPath {m k : Nat} (hm : m ≥ 3) (hk : 1 ≤ k) (f : Fin k → GmV m)
     (hinj : ∀ i j : Fin k, i.val < j.val → f i ≠ f j)
     (hadj : ∀ i j : Fin k, i.val < j.val → ((Gm m hm).adj (f i) (f j) ↔ i.val + 1 = j.val)) :
@@ -1195,7 +1194,7 @@ private def mkFinPath {m k : Nat} (hm : m ≥ 3) (hk : 1 ≤ k) (f : Fin k → G
   have hlen : verts.length = k := by simp [verts]
   have hget : ∀ i (hi : i < verts.length), verts[i] = f ⟨i, by omega⟩ := fun i hi => by
     simp only [verts, List.getElem_map, List.getElem_range]
-    exact dif_pos (by omega)
+    exact dite_eq_left (by omega)
   let P : IndPath m hm :=
     { verts := verts
       ne_nil := by intro h; rw [h] at hlen; simp at hlen; omega
@@ -1387,8 +1386,8 @@ private def mkModPath {m : Nat} (hm : m ≥ 3) (vs : List (Nat × Bool × Bool))
         rw [adj_mkV_nat_iff hm hu hw]
         have hstep : ∀ x, x < m → (if x + 1 < m then x + 1 else 0) = (x + 1) % m := fun x hx => by
           by_cases h : x + 1 < m
-          · rw [if_pos h, Nat.mod_eq_of_lt h]
-          · rw [if_neg h, show x + 1 = m by omega, Nat.mod_self]
+          · rw [ite_eq_left h, Nat.mod_eq_of_lt h]
+          · rw [ite_eq_right h, show x + 1 = m by omega, Nat.mod_self]
         rw [hstep _ hu, hstep _ hw]
         have hiff : ((vs.getD j.val (0, false, false)).1 = (vs.getD i.val (0, false, false)).1 ∧
             (vs.getD j.val (0, false, false)).2.1 = (vs.getD i.val (0, false, false)).2.1 ∧
@@ -1434,7 +1433,7 @@ private def open001 {m : Nat} (hm : m ≥ 3) :
         · exfalso; rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨_, h⟩ | ⟨h, _⟩
           · omega
           · exact Bool.false_ne_true h
-          · rw [if_pos (by omega)] at h; omega
+          · rw [ite_eq_left (by omega)] at h; omega
         · rfl)
   ⟨P2, rfl, rfl, rfl, by
     intro v hv
@@ -1468,10 +1467,10 @@ private def tailPlus2 {m : Nat} (hm : m ≥ 3) (hm5 : m ≥ 5) (d : Nat) (hd : 2
         simp [P1, P0, IndPath.snoc, IndPath.append, IndPath.single, IndPath.last] at hx ⊢
         rcases hx with rfl | rfl
         · exfalso; exact ne_of_block_gap hm (by omega) (by omega) (by omega)
-            (by rw [if_pos (by omega)]; omega)
+            (by rw [ite_eq_left (by omega)]; omega)
             (by by_cases hw : d + 1 + 1 < m
-                · rw [if_pos hw]; omega
-                · rw [if_neg hw]; omega) _ _ _ _ hadj
+                · rw [ite_eq_left hw]; omega
+                · rw [ite_eq_right hw]; omega) _ _ _ _ hadj
         · rfl)
   let P3 := P2.snoc (mkV m hm d false false)
     ((Gm m hm).symm (adj_step_fwd hm (i := d) (by omega) false false false))
@@ -1485,11 +1484,11 @@ private def tailPlus2 {m : Nat} (hm : m ≥ 3) (hm5 : m ≥ 5) (d : Nat) (hd : 2
         · exfalso; rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨_, h⟩ | ⟨h, _⟩
           · omega
           · exact Bool.false_ne_true h.symm
-          · rw [if_pos (by omega)] at h; omega
+          · rw [ite_eq_left (by omega)] at h; omega
         · exfalso; rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨_, h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
           · exact Bool.false_ne_true h
-          · rw [if_pos (by omega)] at h; omega
-          · rw [if_pos (by omega)] at h; omega
+          · rw [ite_eq_left (by omega)] at h; omega
+          · rw [ite_eq_left (by omega)] at h; omega
         · rfl)
   ⟨P3, rfl, rfl, rfl, by
     intro v hv
@@ -1550,15 +1549,15 @@ private def open001_run {m : Nat} (hm : m ≥ 3) (len : Nat) (hlen : 1 ≤ len) 
     rcases (mem_runPos_iff hm _ _ _ _ _ y).mp hy with ⟨q, hq1, hq2, rfl⟩
     rcases O.property.2.2.2 x hx with rfl | rfl | rfl
     · exfalso; exact ne_of_block_gap hm (by omega) (by omega) (by omega)
-        (by rw [if_pos (by omega)]; omega)
-        (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+        (by rw [ite_eq_left (by omega)]; omega)
+        (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
     · exfalso; exact ne_of_block_gap hm (by omega) (by omega) (by omega)
-        (by rw [if_pos (by omega)]; omega)
-        (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+        (by rw [ite_eq_left (by omega)]; omega)
+        (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
     · rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
       · omega
-      · rw [if_pos (by omega)] at h; exact ⟨O.property.2.2.1.symm, by rw [runPos_head]; congr 1; omega⟩
-      · rw [if_pos (by omega)] at h; omega
+      · rw [ite_eq_left (by omega)] at h; exact ⟨O.property.2.2.1.symm, by rw [runPos_head]; congr 1; omega⟩
+      · rw [ite_eq_left (by omega)] at h; omega
   ⟨O.val.append R hlink hdisj hno_cross,
    by rw [IndPath.append_length, O.property.1, runPos_length]; omega,
    by rw [IndPath.append_head, O.property.2.1],
@@ -1608,12 +1607,12 @@ private def open9_run {m : Nat} (hm : m ≥ 3) (hm7 : m ≥ 7) (len : Nat) (hlen
     rcases (mem_runPos_iff hm _ _ _ _ _ y).mp hy with ⟨r, hr1, hr2, rfl⟩
     rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨h, h2⟩
     · omega
-    · rw [if_pos (by omega)] at h
+    · rw [ite_eq_left (by omega)] at h
       have hq_eq : q = 4 := by omega
       subst hq_eq
       rcases hq4 rfl with ⟨rfl, rfl⟩
       exact ⟨O.property.2.2.1.symm, by rw [runPos_head]; congr 1; omega⟩
-    · rw [if_pos (by omega)] at h; omega
+    · rw [ite_eq_left (by omega)] at h; omega
   ⟨O.val.append R hlink hdisj hno_cross,
    by rw [IndPath.append_length, O.property.1, runPos_length]; omega,
    by rw [IndPath.append_head, O.property.2.1],
@@ -1650,18 +1649,18 @@ private def attachTailPlus2 {m : Nat} (hm : m ≥ 3) (hm5 : m ≥ 5) (d : Nat) (
     rcases T.property.2.2.2 y hy with rfl | rfl | rfl | rfl
     · rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
       · omega
-      · rw [if_pos (by omega)] at h
+      · rw [ite_eq_left (by omega)] at h
         have hq_eq : q = d - 2 := by omega
         subst hq_eq
         rcases hql rfl with ⟨rfl, rfl⟩
         exact ⟨hlast.symm, T.property.2.1.symm⟩
-      · rw [if_pos (by omega)] at h; omega
+      · rw [ite_eq_left (by omega)] at h; omega
     · exfalso; exact ne_of_block_gap hm (by omega) (by omega) (by omega)
-        (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+        (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
     · exfalso; exact ne_of_block_gap hm (by omega) (by omega) (by omega)
-        (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+        (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
     · exfalso; exact ne_of_block_gap hm (by omega) (by omega) (by omega)
-        (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+        (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
   ⟨P.append T.val hlink hdisj hno_cross,
    by rw [IndPath.append_length, T.property.1],
    by rw [IndPath.append_head, hhead],
@@ -1729,39 +1728,39 @@ private theorem caseA_5 {t m d : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
     have hT_head : T.val.head = mkV m hm3 (d - 1) false true := T.property.2.1
     rcases P.property.2.2.2 x hx with rfl | rfl | rfl | ⟨q, hq1, hq2, rfl⟩ <;>
     rcases hT_mem y hy with rfl | rfl | rfl | rfl | rfl | rfl
-    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
-    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
-    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
-    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
-    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
-    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
-    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
-    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
-    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
-    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
-    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
-    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj).elim
     · exfalso; rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨e, _, _⟩ | ⟨e, _⟩ | ⟨e, _⟩
       · omega
-      · rw [if_pos (by omega)] at e; omega
-      · rw [if_pos (by omega)] at e; omega
-    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
-    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
-    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
-    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
-    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+      · rw [ite_eq_left (by omega)] at e; omega
+      · rw [ite_eq_left (by omega)] at e; omega
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj).elim
     · rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨e, _, _⟩ | ⟨e, _⟩ | ⟨e, _⟩
       · omega
-      · rw [if_pos (by omega)] at e; exact ⟨by rw [hP_last]; congr 1; omega, hT_head.symm⟩
-      · rw [if_pos (by omega)] at e; omega
+      · rw [ite_eq_left (by omega)] at e; exact ⟨by rw [hP_last]; congr 1; omega, hT_head.symm⟩
+      · rw [ite_eq_left (by omega)] at e; omega
     · exfalso; rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨e, _, _⟩ | ⟨e, _⟩ | ⟨e, _⟩
       · omega
-      · rw [if_pos (by omega)] at e; omega
-      · rw [if_pos (by omega)] at e; omega
-    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
-    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
-    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
-    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj).elim
+      · rw [ite_eq_left (by omega)] at e; omega
+      · rw [ite_eq_left (by omega)] at e; omega
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj).elim
+    · exact (ne_of_block_gap hm3 (by omega) (by omega) (by omega) (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj).elim
   let Q := P.val.append T.val hlink hdisj hno_cross
   exact Q.to_addEdge_cycle
     (by rw [IndPath.append_length, P.property.1, T.property.1]; change d - 3 + 3 + 6 = 2 * t; omega)
@@ -1795,11 +1794,11 @@ private def attachBridge0 {m : Nat} (hm : m ≥ 3) (d : Nat) (hd : 5 ≤ d) (hdm
         rcases hmem x hx with ⟨q, a, b, hq, rfl, hql⟩
         rcases adj_mkV_nat_symm hm (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, h2⟩ | ⟨h, _⟩
         · omega
-        · rw [if_pos (by omega)] at h
+        · rw [ite_eq_left (by omega)] at h
           rcases hql (by omega) with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
           · rw [hlast]; congr 1; omega
           · exact (Bool.false_ne_true h2.symm).elim
-        · rw [if_pos (by omega)] at h; omega)
+        · rw [ite_eq_left (by omega)] at h; omega)
   let P2 := P1.snoc (mkV m hm d true true)
     (by have hl : P1.last = mkV m hm (d - 1) false true := IndPath.append_last P (IndPath.single _) _ _ _
         rw [hl]; have h := adj_step_fwd hm (i := d - 1) (by omega) false true true
@@ -1816,7 +1815,7 @@ private def attachBridge0 {m : Nat} (hm : m ≥ 3) (d : Nat) (hd : 5 ≤ d) (hdm
         rcases hx with hxP | rfl
         · exfalso; rcases hmem x hxP with ⟨q, a, b, hq, rfl, _⟩
           exact ne_of_block_gap hm (by omega) (by omega) (by omega)
-            (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+            (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
         · exact hl.symm)
   let P3 := P2.snoc (mkV m hm (d + 1) true false)
     (by have hl : P2.last = mkV m hm d true true := IndPath.append_last P1 (IndPath.single _) _ _ _
@@ -1834,15 +1833,15 @@ private def attachBridge0 {m : Nat} (hm : m ≥ 3) (d : Nat) (hd : 5 ≤ d) (hdm
         rcases hx with (hxP | rfl) | rfl
         · exfalso; rcases hmem x hxP with ⟨q, a, b, hq, rfl, _⟩
           exact ne_of_block_gap hm (by omega) (by omega) (by omega)
-            (by rw [if_pos (by omega)]; omega)
+            (by rw [ite_eq_left (by omega)]; omega)
             (by by_cases hw : d + 1 + 1 < m
-                · rw [if_pos hw]; omega
-                · rw [if_neg hw]; omega) _ _ _ _ hadj
+                · rw [ite_eq_left hw]; omega
+                · rw [ite_eq_right hw]; omega) _ _ _ _ hadj
         · exfalso; exact ne_of_block_gap hm (by omega) (by omega) (by omega)
-            (by rw [if_pos (by omega)]; omega)
+            (by rw [ite_eq_left (by omega)]; omega)
             (by by_cases hw : d + 1 + 1 < m
-                · rw [if_pos hw]; omega
-                · rw [if_neg hw]; omega) _ _ _ _ hadj
+                · rw [ite_eq_left hw]; omega
+                · rw [ite_eq_right hw]; omega) _ _ _ _ hadj
         · exact hl.symm)
   ⟨P3,
    by simp only [P3, P2, P1, IndPath.snoc, IndPath.append_length, IndPath.single, List.length_singleton],
@@ -1915,11 +1914,11 @@ private theorem caseC_4 {t m d k : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
     (by intro y hy hadj; rcases B.mem_bound y hy with ⟨q, a, b, hq1, hq2, rfl, hlo, _⟩
         rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
         · omega
-        · rw [if_pos (by omega)] at h; rcases hlo (by omega) with ⟨rfl, rfl⟩
+        · rw [ite_eq_left (by omega)] at h; rcases hlo (by omega) with ⟨rfl, rfl⟩
           rw [B.head_eq]; congr 1; omega
         · by_cases hw : q + 1 < m
-          · rw [if_pos hw] at h; omega
-          · rw [if_neg hw] at h; omega)
+          · rw [ite_eq_left hw] at h; omega
+          · rw [ite_eq_right hw] at h; omega)
   let B1 := B0.snoc (mkV m hm3 (d - 2) false false)
     (by have hl : B0.last = mkV m hm3 (1 + 3 * (k - 1) - 1) false false :=
           (IndPath.append_last (IndPath.single _) B.path _ _ _).trans B.last_eq
@@ -1937,15 +1936,15 @@ private theorem caseC_4 {t m d k : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
         simp only [B0, IndPath.cons, IndPath.append, IndPath.single, List.mem_append, List.mem_singleton] at hx
         rcases hx with rfl | hxB
         · exfalso; exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
-            (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+            (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
         · rcases B.mem_bound x hxB with ⟨q, a, b, hq1, hq2, rfl, _, hhi⟩
           rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, h2⟩ | ⟨h, _⟩
           · omega
-          · rw [if_pos (by omega)] at h
+          · rw [ite_eq_left (by omega)] at h
             rcases hhi (by omega) with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
             · rw [hl]; congr 1; omega
             · exact (Bool.false_ne_true h2.symm).elim
-          · rw [if_pos (by omega)] at h; omega)
+          · rw [ite_eq_left (by omega)] at h; omega)
   have hB1_mem : ∀ v ∈ B1.verts, ∃ q a b, q ≤ d - 2 ∧ v = mkV m hm3 q a b ∧
       (q = 0 → a = false ∧ b = false) ∧ (q = 1 → a = false) ∧
       (q = d - 2 → (a = false ∧ b = false) ∨ (a = true ∧ b = true)) := by
@@ -2048,13 +2047,13 @@ private theorem caseC_6 {t m d k : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
       (by intro x hx hadj; rcases hO_mem x hx with ⟨q, a, b, hq, rfl, _, hq3⟩
           rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, h2⟩ | ⟨h, _⟩
           · omega
-          · rw [if_pos (by omega)] at h
+          · rw [ite_eq_left (by omega)] at h
             have hq_eq : q = 3 := by omega
             subst hq_eq
             rcases hq3 rfl with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
             · exact (Bool.false_ne_true h2).elim
             · exact hO_last.symm
-          · rw [if_pos (by omega)] at h; omega)
+          · rw [ite_eq_left (by omega)] at h; omega)
     let B2 := B1.snoc (mkV m hm3 5 true true)
       (by have hl : B1.last = mkV m hm3 4 true true := IndPath.append_last O.val (IndPath.single _) _ _ _
           rw [hl]; exact adj_step_fwd hm3 (i := 4) (by omega) true true true)
@@ -2070,7 +2069,7 @@ private theorem caseC_6 {t m d k : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
           rcases hx with hxO | rfl
           · exfalso; rcases hO_mem x hxO with ⟨q, a, b, hq, rfl, _, _⟩
             exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
-              (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+              (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · exact hl.symm)
     let B3 := B2.snoc (mkV m hm3 6 true false)
       (by have hl : B2.last = mkV m hm3 5 true true := IndPath.append_last B1 (IndPath.single _) _ _ _
@@ -2088,9 +2087,9 @@ private theorem caseC_6 {t m d k : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
           rcases hx with (hxO | rfl) | rfl
           · exfalso; rcases hO_mem x hxO with ⟨q, a, b, hq, rfl, _, _⟩
             exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
-              (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+              (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · exfalso; exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
-              (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+              (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · exact hl.symm)
     let Q := attachSuffRLt hm3 5 t (by omega) hs (by omega) B3
       (by exact (IndPath.append_head B2 _ _ _ _).trans ((IndPath.append_head B1 _ _ _ _).trans ((IndPath.append_head O.val _ _ _ _).trans O.property.2.1)))
@@ -2125,7 +2124,7 @@ private theorem caseC_6 {t m d k : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
           rcases B.property.2.2.2 y hy with ⟨r, c, e, hr1, hr2, rfl, hlo, _⟩
           rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, h2⟩ | ⟨h, _⟩
           · omega
-          · rw [if_pos (by omega)] at h
+          · rw [ite_eq_left (by omega)] at h
             have hq_eq : q = 3 := by omega
             subst hq_eq
             have hr_eq : r = 4 := by omega
@@ -2135,7 +2134,7 @@ private theorem caseC_6 {t m d k : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
             · rcases hlo rfl with ⟨rfl, rfl⟩; exact (Bool.false_ne_true h2).elim
             · rcases hlo rfl with ⟨rfl, rfl⟩
               exact ⟨hO_last'.symm, B.property.2.1.symm⟩
-          · rw [if_pos (by omega)] at h; omega)
+          · rw [ite_eq_left (by omega)] at h; omega)
     let M1 := M.snoc (mkV m hm3 (d - 1) true true)
       (by have hl : M.last = mkV m hm3 (4 + 3 * (k - 1) - 1) true true :=
             (IndPath.append_last O.val B.val _ _ _).trans B.property.2.2.1
@@ -2153,15 +2152,15 @@ private theorem caseC_6 {t m d k : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
           rcases (IndPath.mem_append_iff _ _ _ _ _ x).mp hx with hxO | hxB
           · exfalso; rcases hO_mem x hxO with ⟨q, a, b, hq, rfl, _, _⟩
             exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
-              (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+              (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · rcases B.property.2.2.2 x hxB with ⟨r, c, e, hr1, hr2, rfl, _, hhi⟩
             rcases adj_mkV_nat_symm hm3 (by omega) (by omega) _ _ _ _ hadj with ⟨h, _, _⟩ | ⟨h, h2⟩ | ⟨h, _⟩
             · omega
-            · rw [if_pos (by omega)] at h
+            · rw [ite_eq_left (by omega)] at h
               rcases hhi (by omega) with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
               · rw [hl]; congr 1; omega
               · exact (Bool.false_ne_true h2).elim
-            · rw [if_pos (by omega)] at h; omega)
+            · rw [ite_eq_left (by omega)] at h; omega)
     let M2 := M1.snoc (mkV m hm3 d true true)
       (by have hl : M1.last = mkV m hm3 (d - 1) true true := IndPath.append_last M (IndPath.single _) _ _ _
           rw [hl]; have h := adj_step_fwd hm3 (i := d - 1) (by omega) true true true
@@ -2182,10 +2181,10 @@ private theorem caseC_6 {t m d k : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
           · exfalso; rcases (IndPath.mem_append_iff _ _ _ _ _ x).mp hxM with hxO | hxB
             · rcases hO_mem x hxO with ⟨q, a, b, hq, rfl, _, _⟩
               exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
-                (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+                (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
             · rcases B.property.2.2.2 x hxB with ⟨r, c, e, hr1, hr2, rfl, _, _⟩
               exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
-                (by rw [if_pos (by omega)]; omega) (by rw [if_pos (by omega)]; omega) _ _ _ _ hadj
+                (by rw [ite_eq_left (by omega)]; omega) (by rw [ite_eq_left (by omega)]; omega) _ _ _ _ hadj
           · exact hl.symm)
     let M3 := M2.snoc (mkV m hm3 (d + 1) true false)
       (by have hl : M2.last = mkV m hm3 d true true := IndPath.append_last M1 (IndPath.single _) _ _ _
@@ -2207,21 +2206,21 @@ private theorem caseC_6 {t m d k : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m)
           · exfalso; rcases (IndPath.mem_append_iff _ _ _ _ _ x).mp hxM with hxO | hxB
             · rcases hO_mem x hxO with ⟨q, a, b, hq, rfl, _, _⟩
               exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
-                (by rw [if_pos (by omega)]; omega)
+                (by rw [ite_eq_left (by omega)]; omega)
                 (by by_cases hw : d + 1 + 1 < m
-                    · rw [if_pos hw]; omega
-                    · rw [if_neg hw]; omega) _ _ _ _ hadj
+                    · rw [ite_eq_left hw]; omega
+                    · rw [ite_eq_right hw]; omega) _ _ _ _ hadj
             · rcases B.property.2.2.2 x hxB with ⟨r, c, e, hr1, hr2, rfl, _, _⟩
               exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
-                (by rw [if_pos (by omega)]; omega)
+                (by rw [ite_eq_left (by omega)]; omega)
                 (by by_cases hw : d + 1 + 1 < m
-                    · rw [if_pos hw]; omega
-                    · rw [if_neg hw]; omega) _ _ _ _ hadj
+                    · rw [ite_eq_left hw]; omega
+                    · rw [ite_eq_right hw]; omega) _ _ _ _ hadj
           · exfalso; exact ne_of_block_gap hm3 (by omega) (by omega) (by omega)
-              (by rw [if_pos (by omega)]; omega)
+              (by rw [ite_eq_left (by omega)]; omega)
               (by by_cases hw : d + 1 + 1 < m
-                  · rw [if_pos hw]; omega
-                  · rw [if_neg hw]; omega) _ _ _ _ hadj
+                  · rw [ite_eq_left hw]; omega
+                  · rw [ite_eq_right hw]; omega) _ _ _ _ hadj
           · exact hl.symm)
     let Q := attachSuffRLt hm3 d t (by omega) hs (by omega) M3
       (by exact (IndPath.append_head M2 _ _ _ _).trans ((IndPath.append_head M1 _ _ _ _).trans ((IndPath.append_head M _ _ _ _).trans ((IndPath.append_head O.val B.val _ _ _).trans O.property.2.1))))
@@ -2312,7 +2311,7 @@ theorem addSat_d {t m d : Nat} (ht : t ≥ 4) (hm_lo : t + 1 ≤ m) (hm_hi : m �
                                     · exact ⟨q, false, false, by omega, rfl, fun _ => ⟨rfl, rfl⟩, fun h => by omega⟩)
                   exact Q.val.to_addEdge_cycle (by rw [Q.property.1, P.property.1]; omega) (by omega)
                     Q.property.2.1 Q.property.2.2
-                · -- Remaining cases: `Δ ≥ 5` → Case B or Case C!
+                · -- Remaining cases: `Δ ≥ 5` (Case B or Case C).
                   by_cases hdev : d % 2 = 0
                   · by_cases hmB : m ≥ t + d / 2 + 1
                     · exact caseB_even ht hm_lo hd_lo hdev (by omega) hmB

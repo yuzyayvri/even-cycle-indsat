@@ -69,7 +69,7 @@ void test_circ_batch(int nmin, int nmax, int kmin, int kmax, bool gaussian_only,
             for (int k = std::max(kmin, diam + 1); k <= kmax; k += 2) {
                 if (k % 2 != 0) ++k;
                 if (k > kmax) break;
-                // Skip super-slow cases only if n is large and k >= 30? Wait: check all Gaussian!
+                // Check all Gaussian circulants for this (n, s).
                 if (!gaussian_only && n > 90 && k > 26) continue;
                 auto res = check_circulant(g, k, true);
                 if (res.is_indsat()) {
@@ -163,10 +163,9 @@ void mode_z2z3d(int dmax, int kmax) {
             if (is_bipartite(g)) continue;
             for (int k = 8; k <= 24; k += 2) {
                 if (!diameter_le(g, k - 1, 0)) continue;
-                // Wait: for n=3*d, b=d, c=2d we already logged above; check for ANY other hit, especially C_{4s+2} or smaller n!
+                // Skip the main family (n=3*d, b=d, c=2d), which is handled above.
                 if (n % 3 == 0 && b == n / 3 && c == 2 * n / 3) continue;
-                // Check only if b+c == n (symmetric) OR all? Checking all for n <= 32 is fast!
-                // Note: make_bicirculant with s0=s1={1} is vertex-transitive iff s01 is symmetric or layer-swap works (here (0,j)->(1,j) isn't always auto if s01 != -s01, so use 2 orbits {0, n}!)
+                // Use two base orbits {0, n}; (0,j) -> (1,j) is not always an automorphism when s01 != -s01.
                 std::vector<int> vreps = {0, n};
                 std::vector<std::pair<int,int>> ereps, nereps;
                 for (int v = 1; v < 2 * n; ++v) {
@@ -319,7 +318,7 @@ void mode_rose(int nmax, int kmax) {
     std::cout << "[done] Rose Window in " << std::fixed << std::setprecision(2) << sec << "s\n";
 }
 
-// ---------- (e) Generalized Choi seam twists (all 24 perms of 4 vertices!) ----------
+// ---------- (e) Generalized Choi seam twists (all 24 permutations of 4 vertices) ----------
 void mode_choi_twists(int kmax) {
     std::cout << "=== (e) Choi G_m with ALL 24 S_4 seam permutations, C8..C" << kmax << " ===\n";
     std::vector<int> perm = {0, 1, 2, 3};
@@ -335,14 +334,14 @@ void mode_choi_twists(int kmax) {
                 inter |= 1U << ((2 * a + b) * 4 + (2 * b + d));
 
     for (int k = 8; k <= kmax; k += 2) {
-        int m_hi = k / 2 + 2; // specifically test beating m_min(k)!
+        int m_hi = k / 2 + 2; // target range below m_min(k)
         for (int m = 4; m <= m_hi; ++m) {
             if (4 * m > 128) continue;
             for (int pid = 0; pid < 24; ++pid) {
                 auto g = make_block_ring<2>(m, 4, intra, inter, pid, perms[pid]);
                 if (is_bipartite(g) || !diameter_le(g, k - 1, 0)) continue;
                 if (check_full(g, k, true).is_indsat()) {
-                    // Check if it beats standard G_m!
+                    // Record any twist that improves on standard G_m.
                     auto gs = make_choi<2>(m, 0);
                     bool std_ok = check_full(gs, k, true).is_indsat();
                     if (!std_ok) {

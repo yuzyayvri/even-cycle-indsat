@@ -78,7 +78,7 @@ Graph<W> make_line_graph(const std::vector<std::pair<int,int>>& edges) {
     return lg;
 }
 
-// L(K_{a, b}) — known C_{2t+1}-indsat for a = b = t+1!
+// Line graph L(K_{a, b}) (C_{2t+1}-indsat for a = b = t+1).
 template <int W>
 Graph<W> make_line_k_ab(int a, int b) {
     std::vector<std::pair<int,int>> edges;
@@ -219,7 +219,7 @@ Graph<W> make_bicirculant(int n, const std::vector<int>& s0, const std::vector<i
 // (0, j) ~ (0, j+d) for d in s0
 // (1, j) ~ (1, j + alpha*d) for d in s0 (or arbitrary s1)
 // (0, j) ~ (1, j+d) for d in s01
-// Notice if alpha^2 ≡ ±1 (mod n) and s1 = alpha*s0, it's vertex-transitive!
+// If alpha^2 == +-1 (mod n) and s1 = alpha*s0, the graph is vertex-transitive.
 template <int W>
 Graph<W> make_metacirculant_m2(int n, int alpha, const std::vector<int>& s0, const std::vector<int>& s01) {
     Graph<W> g(2 * n);
@@ -319,7 +319,7 @@ Graph<W> make_complete(int n) {
 }
 
 // Antiprism A_n (2n vertices, 4-regular, vertex-transitive)
-// Equivalent to circulant C_{2n}(1, 2)!!
+// Equivalent to circulant C_{2n}(1, 2).
 template <int W>
 Graph<W> make_antiprism(int n) {
     return make_circulant<W>(2 * n, {1, 2});
@@ -334,7 +334,7 @@ Graph<W> make_mobius_ladder(int n) {
 // Cayley graph on Z_n^2 with optional diagonals (e.g. king's torus, triangular torus)
 // Also Z_n x Z_2m (generalized prisms/antiprisms)
 
-// Kneser graph KG(v, 2) (complement of L(K_v)) — vertex-transitive!
+// Kneser graph KG(v, 2) (complement of L(K_v)), vertex-transitive.
 template <int W>
 Graph<W> make_kneser_2(int v) {
     std::vector<std::pair<int,int>> pairs;
@@ -421,7 +421,7 @@ Graph<W> make_cycle_power(int n, int r) {
     return make_circulant<W>(n, s);
 }
 
-// Cayley graph on A_4, S_4, A_5, SL(2,p), etc. could be added as needed!
+// Placeholder for Cayley graphs on small non-abelian groups (A_4, S_4, A_5, SL(2,p)).
 // Generalized Choi graph G_q (arXiv:2608.24202):
 // m blocks of size 4, vertices (i, a, b) -> i*4 + a*2 + b.
 // Standard Choi has m = 2q, intra-block matching (a,0)-(a,1), inter-block (i,a,b)-(i+1,c,d) iff b == c.
@@ -516,7 +516,7 @@ inline void block_ring_reps(int m, int s,
         }
     }
     for (int d = 1; d <= m / 2; ++d) {
-        // Notice: if m is even and d == m/2, (0,u)-(d,v) and (0,v)-(d,u) are in the same orbit under shift by m/2!
+        // If m is even and d == m/2, (0,u)-(d,v) and (0,v)-(d,u) share an orbit under shift by m/2.
         bool half_step = (m % 2 == 0 && d == m / 2);
         for (int u = 0; u < s; ++u) {
             for (int v = 0; v < s; ++v) {

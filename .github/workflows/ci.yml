@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  cpp:
+    name: C++20 verifier, search build, and data verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and self-test verifier
+        run: |
+          make verify
+          make selftest
+      - name: Build search tools
+        run: make search
+      - name: Verify reference and curated witness graphs
+        run: make verify-data
+
+  lean:
+    name: Lean 4 formalization
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build Lean 4 proof
+        working-directory: lean
+        run: lake build

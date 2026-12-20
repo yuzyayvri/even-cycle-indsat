@@ -26,8 +26,8 @@ using namespace indsat;
 //   - Non-edge orbits from 0^{00}:
 //       block 0: 0^{10}, 0^{11}
 //       block 1: 1^{10} (and 1^{11} is in same orbit via eps_2 for m >= 3)
-//       block d (2 <= d <= m/2): d^{00} (for m >= 4, all 4 vertices in block d are in 1 orbit!)
-//   (To be 100% immune to edge cases at m=3,4, we check all non-edges from 0^{00} to blocks 0..m/2 for m <= 6!)
+//       block d (2 <= d <= m/2): d^{00} (for m >= 4, all 4 vertices in block d lie in one orbit)
+//   (For m <= 6, check all non-edges from 0^{00} to blocks 0..m/2 directly.)
 template <int W>
 CheckResult check_gm_exact(Graph<W>& g, int m, int k, bool early_exit = false) {
     CheckResult r;
@@ -77,7 +77,7 @@ CheckResult check_gm_exact(Graph<W>& g, int m, int k, bool early_exit = false) {
 template <int W>
 void run_cell(int k, int m, CheckResult& out_r, bool check_all_props) {
     auto g = make_choi<W>(m, 0);
-    // Quick diam check only for add-sat info; we still check exact free/del/add!
+    // Always run exact free/del/add checks.
     out_r = check_gm_exact(g, m, k, !check_all_props);
 }
 
@@ -115,8 +115,7 @@ int main(int argc, char** argv) {
         for (int i = 0; i < (int)rows.size(); ++i) rows[i].m = 3 + i;
 
         auto t0 = std::chrono::steady_clock::now();
-        // Skip extremely deep DFS for huge m & huge k only if impossible?
-        // Actually free check on k=36, m=72 is still fast? Let's run with OpenMP!
+        // Run all (k, m) pairs in parallel via OpenMP.
         #pragma omp parallel for schedule(dynamic, 1)
         for (size_t i = 0; i < rows.size(); ++i) {
             int m = rows[i].m;

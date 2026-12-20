@@ -257,7 +257,7 @@ int main() {
         auto g = make_choi(q);
         g.write_edgelist(tmp_g);
         int k = 2 * q + 2;
-        int want = (q >= 3) ? 0 : 1; // G_2 (16v, C_6) expected? Test empirically!
+        int want = (q >= 3) ? 0 : 1;
         std::string mode = (q == 3) ? "--crosscheck " : "";
         if (q == 2) {
             std::string out;
@@ -412,7 +412,7 @@ int main() {
     {
         // Choi G_9 (72v, C_20), G_17 (136v, C_36)? Too big for full verify?
         // Actually check Choi G_9 (72v, C_20) is fast or test C_k-free on n=80, 150, 260
-        // Plus g6 encoding round-trip for n=72 (3-byte extended g6 header!)
+        // Includes g6 encoding round-trip for n=72 (3-byte extended g6 header).
         auto g72 = make_torus(8, 9);
         {
             std::ofstream out(tmp_g);
@@ -428,7 +428,7 @@ int main() {
         g260.write_edgelist(tmp_g);
         expect_rc("n=260 (W=8) C_4 violation check", bin + " --k 4 " + tmp_g, 1, true);
 
-        // Full verification on Choi G_9 (72v, C_20) takes maybe a few seconds? Let's test G_8 (64v) and G_9 (72v)!
+        // Verify Choi G_8 (64v, W=1 boundary, C_18).
         auto g64 = make_choi(8);
         g64.write_edgelist(tmp_g);
         expect_rc("Choi G_8 (64v, W=1 boundary, C_18)", bin + " --k 18 " + tmp_g, 0, true);

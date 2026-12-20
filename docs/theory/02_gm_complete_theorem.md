@@ -270,12 +270,12 @@ $$0^{00},\ 0^{01},\ 1^{10},\ 2^{00},\ 3^{01},\ 4^{11},\ 5^{10},\ 6^{00},\ 7^{01}
 ## 6. Verification Notes & Lean 4 Proof Blueprint
 
 ### Independent Verification Summary
-- **Exhaustive graph verification:** `@search` (`data/candidates/gm_spectrum.csv`) checked all $t \in [4, 14]$, all $m \in [3, 4t + 2]$ — **0 exceptions** to Theorem 1. `@verifier` independently verified & certified all `gm_min_*` witnesses ($t = 5..14$, `fast == brute` on small $n$).
+- **Exhaustive graph verification:** `data/candidates/gm_spectrum.csv` records the full check over $t \in [4, 14]$ and $m \in [3, 4t + 2]$ with 0 exceptions to Theorem 1. All `gm_min_*` witnesses ($t = 5, \dots, 14$) pass `src/verify/verify_indsat` (with `--crosscheck` agreement on small $n$).
 - **Certificate verification:**
   - All 5 universal certificates ($\sigma_M, \sigma_C, \sigma_{0^{10}}, \sigma_{0^{11}}, \sigma_{1^{10}}$): **0 failures** across all $t \in [4, 18]$, $m \in [t+1, 4t-1]$.
   - The 3-case $\sigma_d$ partition (Cases A, B, C): **47,994 / 47,994 PASS, 0 failures** across all $t \in [11, 35]$, all valid $m \in [t+1, 4t-1]$, all $d \in [2, \lfloor m/2 \rfloor]$; and for $t \in [4, 10]$, **every single triple passes** except $(6, 8, 4)$, which passes via its explicit $12$-vertex certificate above.
 
-### Lean 4 Formalization Checklist (for `@lean`)
+### Lean 4 Formalization Outline
 1. `Gm m hm` on `Fin m × Bool × Bool`, `rhoShift`, `rhoFlip`, and `orbit_classification` (Lemma 2.1).
 2. `not_hasInducedCycle_of_valid` (Proposition 3.4 $\Rightarrow$): Lemmas 3.1, 3.2, 3.3, and Cases 1–2.
 3. `hasInducedCycle_of_forbidden` (Proposition 3.4 $\Leftarrow$): 3 explicit cycle constructors ($m = t$, $m = 2t$, $m = 2t - 3r$).

@@ -81,7 +81,7 @@ std::vector<int> find_induced_path(const Graph<W>& g, int u, int v, int rem, Bit
     return {};
 }
 
-// Verify an induced path strictly (sanity check!)
+// Verify that a sequence is an induced path.
 template <int W>
 bool verify_path(const Graph<W>& g, const std::vector<int>& p, int expected_len) {
     if ((int)p.size() != expected_len + 1) return false;
@@ -95,7 +95,7 @@ bool verify_path(const Graph<W>& g, const std::vector<int>& p, int expected_len)
     return true;
 }
 
-// Parallel free check for vertex-transitive Gamma_d: splits depth-2 frontier across OpenMP threads!
+// Parallel C_k-free check for vertex-transitive Gamma_d (splits depth-2 frontier across OpenMP threads).
 // If found, writes an explicit witness C_k into `witness_out`.
 template <int W>
 bool check_free_vt_parallel(const Graph<W>& g, int k, std::vector<int>& witness_out) {
@@ -208,7 +208,7 @@ void inspect_gamma_d(int d, bool dump_paths, bool run_free) {
     std::cout << "  add-sat: " << (ne_targets.size() - add_fail) << "/" << ne_targets.size()
               << " non-edge orbits PASS (" << std::fixed << std::setprecision(2) << ms_add << " ms)\n" << std::flush;
 
-    // 3. Free check (parallelized!)
+    // 3. Free check (parallelized)
     if (run_free) {
         auto tf = std::chrono::steady_clock::now();
         std::vector<int> cyc;

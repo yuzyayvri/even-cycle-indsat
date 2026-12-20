@@ -289,7 +289,7 @@ int main(int argc, char** argv) {
             for (int step = 0; step < steps && !g_stop.load(); ++step) {
                 double frac = (double)step / std::max(1, steps - 1);
                 double temp = t_start * std::pow(t_end / t_start, frac);
-                // 80% single orbit toggle, 20% swap one on and one off (keeps edge count!)
+                // 80% single orbit toggle, 20% swap one on and one off (preserves edge count).
                 int o1 = o_dist(rng);
                 int o2 = -1;
                 if (uni(rng) < 0.25) {

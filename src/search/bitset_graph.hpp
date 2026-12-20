@@ -347,11 +347,11 @@ bool del_sat_dfs(const Graph<W>& g, int cur, int u, int v, int a_rem, int b_len,
     if (a_rem == 1) {
         if (!g.adj[cur].test(v)) return false;
         // Now check path from v to u of length b_len in allowed (with u,v excluded, and cur's neighbors excluded).
-        // Note: allowed ALREADY excludes N[p_0..p_{a-2}]. We must exclude N[cur] as well!
-        // WAIT! For p_0 = u: we did NOT exclude N[u] from allowed for Q, because q_{b-1} MUST be in N(u)!
+        // allowed already excludes N[p_0..p_{a-2}]; exclude N[cur] as well.
+        // For p_0 = u, N[u] is kept in allowed for Q since q_{b-1} must be adjacent to u.
         // Let's handle N[u] carefully: `allowed` passed into del_sat_dfs excludes N[p_1..p_{d-1}] and {p_0..p_{d-1}, v}.
         // It does NOT exclude N[u] or N[v].
-        // Wait: in the P-path, p_2..p_{a-1} MUST NOT be adjacent to u! We enforce that when choosing next vertex on P!
+        // Vertices p_2..p_{a-1} must not be adjacent to u; enforced when choosing the next vertex on P.
         Bitset<W> q_allowed = allowed.andnot(g.adj[cur]);
         q_allowed.reset(cur);
         // If check_sym (a == b == k/2), we don't strictly need to filter q_1 > p1, though it's safe if we do.
@@ -366,11 +366,11 @@ bool del_sat_dfs(const Graph<W>& g, int cur, int u, int v, int a_rem, int b_len,
     if (a_rem > 2) cands = cands.andnot(g.adj[v]);
     if (cands.none()) return false;
 
-    // For next step on P: exclude N[cur] (only if cur != u! Because q_{b-1} needs to be adjacent to u!).
+    // Exclude N[cur] for subsequent steps on P (skip when cur == u since q_{b-1} is adjacent to u).
     Bitset<W> next_allowed = (cur == u) ? allowed : allowed.andnot(g.adj[cur]);
     next_allowed.reset(cur);
 
-    // Quick reachability check on P if a_rem >= 4? Wait: Q can't use N[p_1..cur], while P just needs to reach v without hitting u's neighbors.
+    // Q cannot use N[p_1..cur], while P must reach v without hitting N(u).
     // Usually a <= 6 (for C_12, t = 6), so small degrees make this fast without heavy BFS overhead.
     for (int i = 0; i < W; ++i) {
         uint64_t x = cands.w[i];
@@ -486,7 +486,7 @@ struct CheckResult {
     bool is_indsat() const { return free && add_fail == 0 && del_fail == 0; }
 };
 
-// Fast exact check assuming G is vertex-transitive!
+// Fast exact check assuming G is vertex-transitive.
 // Only checks induced C_k through vertex 0, and edges/non-edges incident to vertex 0.
 // If `early_exit` is true, stops as soon as any failure is found.
 template <int W>
@@ -519,8 +519,8 @@ inline CheckResult check_vt(Graph<W>& g, int k, bool early_exit = true) {
 }
 
 // Even faster check for circulants C_n(S):
-// Wait: in a circulant, (0, d) and (0, n-d) are equivalent via reflection x -> -x!
-// So we only check d = 1 .. n/2!
+// In a circulant, (0, d) and (0, n-d) are equivalent via reflection x -> -x,
+// so checking d = 1 .. n/2 suffices.
 template <int W>
 inline CheckResult check_circulant(Graph<W>& g, int k, bool early_exit = true) {
     CheckResult r;
@@ -642,7 +642,7 @@ inline bool diameter_le(const Graph<W>& g, int max_d, int src = 0) {
     return reached == g.n;
 }
 
-// Fast exact check: is G bipartite? (A C_{2t}-indsat graph can NEVER be bipartite!)
+// Check whether G is bipartite (a C_{2t}-indsat graph cannot be bipartite).
 template <int W>
 inline bool is_bipartite(const Graph<W>& g) {
     std::array<int8_t, Graph<W>::MAX_N> col{};

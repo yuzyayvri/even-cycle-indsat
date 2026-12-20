@@ -1,6 +1,7 @@
 /-
-  Core definitions for induced cycles, induced saturation, graph isomorphisms,
-  and path/chorded-cycle certificates. Zero Mathlib dependencies.
+  Core definitions for simple graphs, induced cycles, induced saturation,
+  graph isomorphisms, and path/chorded-cycle certificates.
+  Self-contained Lean 4 core (no external dependencies).
 -/
 
 namespace IndSat

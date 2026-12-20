@@ -1,0 +1,33 @@
+name = "even_cycle_indsat"
+version = "0.1.0"
+defaultTargets = ["MainTheorem"]
+
+[[lean_lib]]
+name = "Basic"
+
+[[lean_lib]]
+name = "Gm"
+
+[[lean_lib]]
+name = "GmLemmas"
+
+[[lean_lib]]
+name = "GmCounting"
+
+[[lean_lib]]
+name = "GmFree"
+
+[[lean_lib]]
+name = "GmCerts"
+
+[[lean_lib]]
+name = "PathKit"
+
+[[lean_lib]]
+name = "GmAddSat"
+
+[[lean_lib]]
+name = "GmSmallRing"
+
+[[lean_lib]]
+name = "MainTheorem"

@@ -1,8 +1,7 @@
 /-
   Compositional induced-path kit for `Gm m`.
-  Build variable-length induced paths from `runPos`, `runNeg`, `bounce0`,
-  `bounce1`, `bounceChain0`, `bounceChain1`, and `suffR` via `IndPath`.
-  Zero Mathlib dependencies.
+  Builds variable-length induced paths from `runPos`, `runNeg`, `bounceUnit0`,
+  `makeBounceChain0`, and `makeBounceChain1` via `IndPath`.
 -/
 
 import GmCerts
@@ -283,20 +282,20 @@ def runPos {m : Nat} (hm : m ≥ 3) (start len : Nat) (b : Bool)
     · rintro (⟨_, _, h⟩ | ⟨h, _⟩ | ⟨h, _⟩)
       · exact (hnot h).elim
       · by_cases hw : start + i + 1 < m
-        · rw [if_pos hw] at h; omega
-        · rw [if_neg hw] at h
+        · rw [ite_eq_left hw] at h; omega
+        · rw [ite_eq_right hw] at h
           have hi_last : start + i + 1 = m := by omega
           have hj_0 : start = 0 ∧ j = 0 := ⟨by omega, by omega⟩
           omega
       · by_cases hw : start + j + 1 < m
-        · rw [if_pos hw] at h; omega
-        · rw [if_neg hw] at h
+        · rw [ite_eq_left hw] at h; omega
+        · rw [ite_eq_right hw] at h
           have hj_last : start + j + 1 = m := by omega
           have hi_0 : start = 0 ∧ i = 0 := ⟨by omega, by omega⟩
           omega
     · rintro (h | h)
-      · right; left; exact ⟨by rw [if_pos (by omega)]; omega, rfl⟩
-      · right; right; exact ⟨by rw [if_pos (by omega)]; omega, rfl⟩
+      · right; left; exact ⟨by rw [ite_eq_left (by omega)]; omega, rfl⟩
+      · right; right; exact ⟨by rw [ite_eq_left (by omega)]; omega, rfl⟩
 
 theorem runPos_length {m : Nat} (hm : m ≥ 3) (s l : Nat) (b : Bool) (hl hb) :
     (runPos hm s l b hl hb).verts.length = l := by simp [runPos]
@@ -338,7 +337,7 @@ theorem mem_runNeg_iff {m : Nat} (hm : m ≥ 3) (lo hi : Nat) (b : Bool) (hle hh
   exact ⟨fun ⟨x, h1, h2, hv⟩ => ⟨x, h1, by omega, hv⟩,
          fun ⟨x, h1, h2, hv⟩ => ⟨x, h1, by omega, hv⟩⟩
 
-/-! ### Compact `+3` bounce chain `B_0` (and `B_1` via `bitFlipAut`!) -/
+/-! ### Compact `+3` bounce chain `B_0` (and `B_1` via `bitFlipAut`) -/
 
 /-- Single 6-vertex bounce unit `B_0(p), (p+2)^{00}` (`p + 2 < m` and `m ≥ 4`):
     `p^{00}, (p+1)^{01}, (p+2)^{11}, (p+1)^{11}, (p+1)^{10}, (p+2)^{00}`. -/
@@ -346,18 +345,18 @@ def bounceUnit0 {m : Nat} (hm : m ≥ 3) (p : Nat) (hp : p + 2 < m) (hnowrap : m
   have hno_wrap : ∀ a b : Nat, a < m → b < m → (if a + 1 < m then a + 1 else 0) = b →
       a + 1 = b ∨ (a = m - 1 ∧ b = 0) := fun a b ha hb h => by
     by_cases hw : a + 1 < m
-    · rw [if_pos hw] at h; exact Or.inl h
-    · rw [if_neg hw] at h; exact Or.inr ⟨by omega, h.symm⟩
+    · rw [ite_eq_left hw] at h; exact Or.inl h
+    · rw [ite_eq_right hw] at h; exact Or.inr ⟨by omega, h.symm⟩
   have h01 : (Gm m hm).adj (mkV m hm p false false) (mkV m hm (p + 1) false true) :=
-    (adj_mkV_nat_iff hm (by omega) (by omega) _ _ _ _).mpr (Or.inr (Or.inl ⟨if_pos (by omega), rfl⟩))
+    (adj_mkV_nat_iff hm (by omega) (by omega) _ _ _ _).mpr (Or.inr (Or.inl ⟨ite_eq_left (by omega), rfl⟩))
   have h12 : (Gm m hm).adj (mkV m hm (p + 1) false true) (mkV m hm (p + 2) true true) :=
-    (adj_mkV_nat_iff hm (by omega) (by omega) _ _ _ _).mpr (Or.inr (Or.inl ⟨if_pos (by omega), rfl⟩))
+    (adj_mkV_nat_iff hm (by omega) (by omega) _ _ _ _).mpr (Or.inr (Or.inl ⟨ite_eq_left (by omega), rfl⟩))
   have h23 : (Gm m hm).adj (mkV m hm (p + 2) true true) (mkV m hm (p + 1) true true) :=
-    (adj_mkV_nat_iff hm (by omega) (by omega) _ _ _ _).mpr (Or.inr (Or.inr ⟨if_pos (by omega), rfl⟩))
+    (adj_mkV_nat_iff hm (by omega) (by omega) _ _ _ _).mpr (Or.inr (Or.inr ⟨ite_eq_left (by omega), rfl⟩))
   have h34 : (Gm m hm).adj (mkV m hm (p + 1) true true) (mkV m hm (p + 1) true false) :=
     (adj_mkV_nat_iff hm (by omega) (by omega) _ _ _ _).mpr (Or.inl ⟨rfl, rfl, rfl⟩)
   have h45 : (Gm m hm).adj (mkV m hm (p + 1) true false) (mkV m hm (p + 2) false false) :=
-    (adj_mkV_nat_iff hm (by omega) (by omega) _ _ _ _).mpr (Or.inr (Or.inl ⟨if_pos (by omega), rfl⟩))
+    (adj_mkV_nat_iff hm (by omega) (by omega) _ _ _ _).mpr (Or.inr (Or.inl ⟨ite_eq_left (by omega), rfl⟩))
   let P0 := IndPath.single (m := m) (hm := hm) (mkV m hm p false false)
   let P1 := P0.snoc (mkV m hm (p + 1) false true) h01
     (by simp [P0, IndPath.single]; exact mkV_ne_of_lt hm (by omega) (by omega) (Or.inl (by omega)))
@@ -467,7 +466,7 @@ structure BounceSpec {m : Nat} (hm : m ≥ 3) (p n : Nat) (hb : p + 3 * n < m) w
     (q = p → a = false ∧ b = false) ∧
     (q = p + 3 * n - 1 → (a = false ∧ b = false) ∨ (a = true ∧ b = true))
 
-/-- Build a chain of `n ≥ 1` `B_0` bounce units on `[p, p + 3*n - 1]` (zero `sorry`s!). -/
+/-- Build a chain of `n ≥ 1` `B_0` bounce units on `[p, p + 3*n - 1]`. -/
 def makeBounceChain0 {m : Nat} (hm : m ≥ 3) (hm4 : m ≥ 4) (p : Nat) : (n : Nat) →
     (hn : 1 ≤ n) → (hb : p + 3 * n < m) → BounceSpec hm p n hb
   | 0, hn, _ => (by omega : False).elim
@@ -493,7 +492,7 @@ def makeBounceChain0 {m : Nat} (hm : m ≥ 3) (hm4 : m ≥ 4) (p : Nat) : (n : N
     have hlink : (Gm m hm).adj unit.last rest.path.head := by
       have h1 : unit.last = mkV m hm (p + 2) false false := rfl
       rw [h1, rest.head_eq]
-      exact (adj_mkV_nat_iff hm (by omega) (by omega) _ _ _ _).mpr (Or.inr (Or.inl ⟨by rw [if_pos (by omega)], rfl⟩))
+      exact (adj_mkV_nat_iff hm (by omega) (by omega) _ _ _ _).mpr (Or.inr (Or.inl ⟨by rw [ite_eq_left (by omega)], rfl⟩))
     have hdisj : ∀ x ∈ unit.verts, ∀ y ∈ rest.path.verts, x ≠ y := by
       intro x hx y hy heq
       rcases rest.mem_bound y hy with ⟨q, a, b, hq1, hq2, rfl, _, _⟩
@@ -561,7 +560,7 @@ def makeBounceChain0 {m : Nat} (hm : m ≥ 3) (hm4 : m ≥ 4) (p : Nat) : (n : N
           exact ⟨q, a, b, by omega, by omega, rfl, fun h => by omega,
             fun h => hhi (by omega)⟩ }
 
-/-- Build a chain of `n ≥ 1` `B_1` bounce units on `[p, p + 3*n - 1]` via `bitFlipAut`! -/
+/-- Build a chain of `n ≥ 1` `B_1` bounce units on `[p, p + 3*n - 1]` via `bitFlipAut`. -/
 def makeBounceChain1 {m : Nat} (hm : m ≥ 3) (hm4 : m ≥ 4) (p n : Nat)
     (hn : 1 ≤ n) (hb : p + 3 * n < m) :
     { P : IndPath m hm //

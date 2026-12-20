@@ -213,7 +213,7 @@ void for_each_subset_indices(int n, int r, int start, std::vector<int>& cur, Fn&
 }
 
 // ---------- Circulants C_n(S) ----------
-// Note: we can fix 1 in S whenever gcd(S, n) = 1? Wait: not all circulants have a unit in S,
+// Fix 1 in S whenever gcd(S, n) = 1. Not all circulants contain a unit in S,
 // so sweeping all S of size r (r = 2, 3, 4) for n up to 64 is super fast and complete.
 void sweep_circulants(int k, int nmin, int nmax, int rmin, int rmax) {
     std::cout << "[sweep] circulants C" << k << " n=" << nmin << ".." << nmax << " |S|=" << rmin << ".." << rmax << "\n";
@@ -229,7 +229,7 @@ void sweep_circulants(int k, int nmin, int nmax, int rmin, int rmax) {
             // Generate all subsets of size r from {1..half}
             std::vector<std::vector<int>> subs;
             std::vector<int> cur;
-            // Cap memory if huge (only materialize if C(half, r) <= 2e6)
+            // Cap memory by only materializing if C(half, r) <= 2e6.
             double est = 1.0;
             for (int i = 0; i < r; ++i) est = est * (half - i) / (i + 1);
             if (est > 2.5e6) {
@@ -373,7 +373,6 @@ void sweep_cayley_zaxzb(int k, int nmax, int dmin, int dmax) {
 
     for (int a = 2; a * a <= nmax; ++a) {
         for (int b = a; a * b <= nmax; ++b) {
-            int n = a * b;
             // List canonical inverse pairs {g, -g} in Z_a x Z_b \ {(0,0)}
             std::vector<std::pair<int,int>> pairs;
             std::vector<bool> is_inv;
@@ -444,8 +443,8 @@ void sweep_cayley_dn(int k, int nmin, int nmax, int dmin, int dmax) {
     for (int n = nmin; n <= nmax; ++n) {
         if (2 * n > 64) continue;
         // Rotations r^d: d in 1..n/2 (order 2 if 2d==n, else pair {r^d, r^{-d}})
-        // Reflections sr^j: j in 0..n-1 (all order 2!). By automorphism of D_n we can fix sr^0 in sr_gens!
-        //Wait: any generating set of D_n must contain at least one reflection (else disconnected).
+        // Reflections sr^j (j in 0..n-1) have order 2; fix sr^0 by automorphism of D_n.
+        // Any generating set of D_n must contain at least one reflection to remain connected.
         std::vector<std::tuple<std::vector<int>, std::vector<int>>> configs;
         auto add_configs = [&](const std::vector<int>& rgs, int rdeg) {
             int rem_min = std::max(1, dmin - rdeg);
@@ -539,9 +538,8 @@ void sweep_block_ring(int k, int s, int mmin, int mmax, int dmin, int dmax) {
     int n_inter_pairs = s * s;
 
     // Collect valid (intra_mask, inter_mask) pairs whose induced graph is regular (or bounded degree in [dmin, dmax])
-    // For s=2: 2^1 * 2^4 = 32 pairs!
-    // For s=3: 2^3 * 2^9 = 4096 pairs!
-    // For s=4: 2^6 * 2^16 = 4M pairs — filter to regular graphs in [dmin, dmax] with symmetric/clean structure!
+    // s=2: 2^1 * 2^4 = 32 pairs; s=3: 2^3 * 2^9 = 4096 pairs;
+    // s=4: 2^6 * 2^16 = 4M pairs, filtered to regular graphs in [dmin, dmax].
     struct Config {
         uint32_t intra;
         uint32_t inter;
@@ -566,7 +564,7 @@ void sweep_block_ring(int k, int s, int mmin, int mmax, int dmin, int dmax) {
         int d0 = deg[0] + out_deg[0] + in_deg[0];
         if (d0 < dmin || d0 > dmax) return false;
         for (int u = 0; u < s; ++u) {
-            if (out_deg[u] == 0 && in_deg[u] == 0) return false; // isolated from ring!
+            if (out_deg[u] == 0 && in_deg[u] == 0) return false; // disconnected from ring
             if (deg[u] + out_deg[u] + in_deg[u] != d0) return false;
         }
         deg_out = d0;
@@ -587,7 +585,7 @@ void sweep_block_ring(int k, int s, int mmin, int mmax, int dmin, int dmax) {
     } else if (s == 4) {
         // Canonical list of all 11 non-isomorphic graphs on 4 vertices
         // Pair order: (0,1)=0, (0,2)=1, (0,3)=2, (1,2)=3, (1,3)=4, (2,3)=5
-        // Plus all 2K2 pairings and K2 orientations for max coverage with any inter_mask!
+        // Include all 2K2 pairings and K2 orientations for broad coverage with inter_mask.
         std::vector<uint32_t> canon_intra = {
             0b000000, // empty
             0b000001, // K2: (0,1)
@@ -608,10 +606,8 @@ void sweep_block_ring(int k, int s, int mmin, int mmax, int dmin, int dmax) {
         };
         std::sort(canon_intra.begin(), canon_intra.end());
         canon_intra.erase(std::unique(canon_intra.begin(), canon_intra.end()), canon_intra.end());
-        // Actually iterate all 64 intra masks? Let's filter inter masks to have uniform out-degree <= 3 and uniform in-degree <= 3 first!
-        //Wait: there are 2^16 = 65536 inter masks. Filtering to regular bipartite (out_deg[u] == c && in_deg[v] == c):
-        // c=1: 24 masks; c=2: 90 masks; c=3: 24 masks! ONLY 138 regular bipartite inter-masks!
-        // Including non-uniform (e.g. out_deg+in_deg constant with intra compensating): still small!
+        // Filter the 2^16 = 65536 inter masks to regular bipartite (out_deg[u] == c && in_deg[v] == c):
+        // c=1: 24 masks; c=2: 90 masks; c=3: 24 masks (138 total).
         std::vector<uint32_t> inter_cands;
         for (uint32_t inter = 1; inter < (1U << 16); ++inter) {
             int out_d[4] = {}, in_d[4] = {};
@@ -629,7 +625,7 @@ void sweep_block_ring(int k, int s, int mmin, int mmax, int dmin, int dmax) {
                 mx = std::max(mx, td);
             }
             if (ok && mx - mn <= 1 && tot <= 2 * dmax) {
-                // Check out_deg all equal & in_deg all equal (guaranteed regular for regular intra!)
+                // Equal out_deg and in_deg guarantees regularity for regular intra masks.
                 bool bireg = true;
                 for (int u = 1; u < 4; ++u) {
                     if (out_d[u] != out_d[0] || in_d[u] != in_d[0]) bireg = false;

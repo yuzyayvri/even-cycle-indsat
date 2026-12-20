@@ -1,10 +1,8 @@
 /-
-  Main Theorem: Complete characterization of C_{2t}-induced-saturation
-  for the generalized Choi block-ring graphs G_m (n = 4m, 5-regular)
-  for ALL even cycles C_{2t} with t ≥ 4.
-
-  Citing Choi (arXiv:2608.24202) for the base m = 2q construction.
-  Zero Mathlib dependencies, zero `sorry`, zero custom axioms.
+  Main Theorem: characterization of `C_{2t}`-induced-saturation for the
+  generalized Choi block-ring graphs `G_m` (`n = 4m`, 5-regular) for all `t ≥ 4`,
+  generalizing Choi (arXiv:2608.24202).
+  Self-contained Lean 4 core; only standard axioms are used.
 -/
 
 import GmFree

@@ -1,5 +1,5 @@
-CXX := env -u NIX_LDFLAGS -u NIX_CFLAGS_LINK -u NIX_CFLAGS_COMPILE g++
-CXXFLAGS := -O3 -std=c++20 -Wall -Wextra -Wpedantic
+CXX ?= g++
+CXXFLAGS ?= -O3 -std=c++20 -Wall -Wextra -Wpedantic
 
 .PHONY: all clean test
 

@@ -1,6 +1,5 @@
 /-
-  The five universal one-line orbit certificates valid for ALL `t ≥ 4` and `m ≥ t + 1`
-  (Section 5.1 of `02_gm_complete_theorem.md`):
+  Universal orbit certificates valid for all `t ≥ 4` and `m ≥ t + 1`:
     1. `hasChordedCycle_M`    : deletion of matching edge `0^{00} - 0^{01}`
     2. `hasChordedCycle_C`    : deletion of cross edge    `0^{00} - 1^{00}`
     3. `hasInducedPath_010`   : non-edge `0^{00} → 0^{10}`
@@ -23,12 +22,12 @@ theorem adj_mkV_nat_iff {m : Nat} (hm : m ≥ 3) {i j : Nat} (hi : i < m) (hj : 
   rw [adj_mkV_lt_iff hm hi hj]
   have hmi : (i + 1) % m = if i + 1 < m then i + 1 else 0 := by
     by_cases h : i + 1 < m
-    · rw [if_pos h, Nat.mod_eq_of_lt h]
-    · rw [if_neg h, show i + 1 = m by omega, Nat.mod_self]
+    · rw [ite_eq_left h, Nat.mod_eq_of_lt h]
+    · rw [ite_eq_right h, show i + 1 = m by omega, Nat.mod_self]
   have hmj : (j + 1) % m = if j + 1 < m then j + 1 else 0 := by
     by_cases h : j + 1 < m
-    · rw [if_pos h, Nat.mod_eq_of_lt h]
-    · rw [if_neg h, show j + 1 = m by omega, Nat.mod_self]
+    · rw [ite_eq_left h, Nat.mod_eq_of_lt h]
+    · rw [ite_eq_right h, show j + 1 = m by omega, Nat.mod_self]
   rw [hmi, hmj]
   exact ⟨fun h => h.elim Or.inl (fun h => h.elim (fun ⟨h1, h2⟩ => Or.inr (Or.inl ⟨h1.symm, h2⟩))
                                                   (fun ⟨h1, h2⟩ => Or.inr (Or.inr ⟨h1.symm, h2⟩))),
@@ -50,10 +49,10 @@ theorem mkV_ne_of_lt {m : Nat} (hm : m ≥ 3) {i j : Nat} (hi : i < m) (hj : j <
 /-! ### Fast deterministic edge solver -/
 
 private theorem ite_succ_lt {a m : Nat} (h : a + 1 < m) :
-    (if a + 1 < m then a + 1 else 0) = a + 1 := if_pos h
+    (if a + 1 < m then a + 1 else 0) = a + 1 := ite_eq_left h
 
 private theorem ite_succ_eq {a m : Nat} (h : a + 1 = m) :
-    (if a + 1 < m then a + 1 else 0) = 0 := if_neg (by omega)
+    (if a + 1 < m then a + 1 else 0) = 0 := ite_eq_right (by omega)
 
 local macro "close_gm_iff" : tactic =>
   `(tactic| (
@@ -116,16 +115,16 @@ theorem delSat_M {t m : Nat} (ht : t ≥ 4) (hm : m ≥ t + 1) :
       · by_cases h2 : p.val = 2
         · exact Or.inr (Or.inr (Or.inl ⟨h2, by simp [h2]⟩))
         · by_cases h3 : p.val = 3
-          · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h3, by rw [if_neg h0, if_neg h1, if_neg h2, if_pos h3]⟩)))
+          · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h3, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_left h3]⟩)))
           · by_cases h4 : p.val ≤ t
-            · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, h4, by rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_pos h4]⟩))))
+            · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, h4, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_left h4]⟩))))
             · by_cases h5 : p.val = t + 1
-              · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h5, by rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h4, if_pos h5]⟩)))))
+              · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h5, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_right h4, ite_eq_left h5]⟩)))))
               · by_cases h6 : p.val = t + 2
-                · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h6, by rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h4, if_neg h5, if_pos h6]⟩))))))
+                · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h6, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_right h4, ite_eq_right h5, ite_eq_left h6]⟩))))))
                 · by_cases h7 : p.val ≤ 2 * t - 2
-                  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, h7, by rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h4, if_neg h5, if_neg h6, if_pos h7]⟩)))))))
-                  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, by rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h4, if_neg h5, if_neg h6, if_neg h7]⟩)))))))
+                  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, h7, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_right h4, ite_eq_right h5, ite_eq_right h6, ite_eq_left h7]⟩)))))))
+                  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_right h4, ite_eq_right h5, ite_eq_right h6, ite_eq_right h7]⟩)))))))
   refine SimpleGraph.hasInducedCycle_delEdge_of_chorded
     (SimpleGraph.isChordedCycle_of_lt (k := 2 * t) (s := 2) (f := f) (by omega) (by omega) (by omega)
       (by simp [f]) (by simp [f]) ?_ ?_)
@@ -169,20 +168,20 @@ theorem delSat_C {t m : Nat} (ht : t ≥ 4) (hm : m ≥ t + 1) :
     by_cases h0 : p.val = 0
     · exact Or.inl ⟨h0, by simp [h0]⟩
     · by_cases h1 : p.val ≤ t - 3
-      · exact Or.inr (Or.inl ⟨by omega, h1, by rw [if_neg h0, if_pos h1]⟩)
+      · exact Or.inr (Or.inl ⟨by omega, h1, by rw [ite_eq_right h0, ite_eq_left h1]⟩)
       · by_cases h2 : p.val = t - 2
-        · exact Or.inr (Or.inr (Or.inl ⟨h2, by rw [if_neg h0, if_neg h1, if_pos h2]⟩))
+        · exact Or.inr (Or.inr (Or.inl ⟨h2, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_left h2]⟩))
         · by_cases h3 : p.val ≤ 2 * t - 6
-          · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, h3, by rw [if_neg h0, if_neg h1, if_neg h2, if_pos h3]⟩)))
+          · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, h3, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_left h3]⟩)))
           · by_cases h4 : p.val = 2 * t - 5
-            · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h4, by rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_pos h4]⟩))))
+            · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h4, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_left h4]⟩))))
             · by_cases h5 : p.val = 2 * t - 4
-              · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h5, by rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h4, if_pos h5]⟩)))))
+              · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h5, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_right h4, ite_eq_left h5]⟩)))))
               · by_cases h6 : p.val = 2 * t - 3
-                · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h6, by rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h4, if_neg h5, if_pos h6]⟩))))))
+                · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h6, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_right h4, ite_eq_right h5, ite_eq_left h6]⟩))))))
                 · by_cases h7 : p.val = 2 * t - 2
-                  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h7, by rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h4, if_neg h5, if_neg h6, if_pos h7]⟩)))))))
-                  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, by rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h4, if_neg h5, if_neg h6, if_neg h7]⟩)))))))
+                  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h7, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_right h4, ite_eq_right h5, ite_eq_right h6, ite_eq_left h7]⟩)))))))
+                  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_right h4, ite_eq_right h5, ite_eq_right h6, ite_eq_right h7]⟩)))))))
   refine SimpleGraph.hasInducedCycle_delEdge_of_chorded
     (SimpleGraph.isChordedCycle_of_lt (k := 2 * t) (s := 2 * t - 2) (f := f) (by omega) (by omega) (by omega)
       (by simp [f]) (by dsimp only [f]; simp [show ¬(2 * t - 2 = 0) by omega,
@@ -221,12 +220,12 @@ private theorem addSat_01x {t m : Nat} (ht : t ≥ 4) (hm : m ≥ t + 1) (lastB 
     by_cases h0 : p.val = 0
     · exact Or.inl ⟨h0, by simp [h0]⟩
     · by_cases h1 : p.val ≤ t - 1
-      · exact Or.inr (Or.inl ⟨by omega, h1, by rw [if_neg h0, if_pos h1]⟩)
+      · exact Or.inr (Or.inl ⟨by omega, h1, by rw [ite_eq_right h0, ite_eq_left h1]⟩)
       · by_cases h2 : p.val = t
-        · exact Or.inr (Or.inr (Or.inl ⟨h2, by rw [if_neg h0, if_neg h1, if_pos h2]⟩))
+        · exact Or.inr (Or.inr (Or.inl ⟨h2, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_left h2]⟩))
         · by_cases h3 : p.val ≤ 2 * t - 2
-          · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, h3, by rw [if_neg h0, if_neg h1, if_neg h2, if_pos h3]⟩)))
-          · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, by rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3]⟩)))
+          · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, h3, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_left h3]⟩)))
+          · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3]⟩)))
   refine SimpleGraph.hasInducedCycle_addEdge_of_path
     (SimpleGraph.isInducedPath_of_lt (k := 2 * t) (f := f) (by omega)
       (by simp [f])
@@ -281,20 +280,20 @@ theorem addSat_110 {t m : Nat} (ht : t ≥ 4) (hm : m ≥ t + 1) :
     by_cases h0 : p.val = 0
     · exact Or.inl ⟨h0, by simp [h0]⟩
     · by_cases h1 : p.val = 1
-      · exact Or.inr (Or.inl ⟨h1, by rw [if_neg h0, if_pos h1]⟩)
+      · exact Or.inr (Or.inl ⟨h1, by rw [ite_eq_right h0, ite_eq_left h1]⟩)
       · by_cases h2 : p.val = 2
-        · exact Or.inr (Or.inr (Or.inl ⟨h2, by rw [if_neg h0, if_neg h1, if_pos h2]⟩))
+        · exact Or.inr (Or.inr (Or.inl ⟨h2, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_left h2]⟩))
         · by_cases h3 : p.val ≤ t - 1
-          · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, h3, by rw [if_neg h0, if_neg h1, if_neg h2, if_pos h3]⟩)))
+          · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, h3, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_left h3]⟩)))
           · by_cases h4 : p.val = t
-            · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h4, by rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_pos h4]⟩))))
+            · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h4, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_left h4]⟩))))
             · by_cases h5 : p.val = t + 1
-              · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h5, by rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h4, if_pos h5]⟩)))))
+              · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h5, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_right h4, ite_eq_left h5]⟩)))))
               · by_cases h6 : p.val ≤ 2 * t - 3
-                · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, h6, by rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h4, if_neg h5, if_pos h6]⟩))))))
+                · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, h6, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_right h4, ite_eq_right h5, ite_eq_left h6]⟩))))))
                 · by_cases h7 : p.val = 2 * t - 2
-                  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h7, by rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h4, if_neg h5, if_neg h6, if_pos h7]⟩)))))))
-                  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, by rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h4, if_neg h5, if_neg h6, if_neg h7]⟩)))))))
+                  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h7, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_right h4, ite_eq_right h5, ite_eq_right h6, ite_eq_left h7]⟩)))))))
+                  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, by rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_right h4, ite_eq_right h5, ite_eq_right h6, ite_eq_right h7]⟩)))))))
   refine SimpleGraph.hasInducedCycle_addEdge_of_path
     (SimpleGraph.isInducedPath_of_lt (k := 2 * t) (f := f) (by omega)
       (by simp [f])

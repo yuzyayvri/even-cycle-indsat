@@ -728,7 +728,7 @@ class FastSolver {
             if (!adj[cur].test(v)) return false;
             // p1[0..a] complete: u, p1[1..a-1], v.
             // Need p2[0..b] in allowed_p2 (note allowed_p2 already excludes p1[1..a-1] and their nbrs).
-            // WAIT: when step == a-1, cur = p1[a-1], so allowed_p2 must also exclude cur and adj[cur]!
+            // When step == a-1, cur = p1[a-1], so allowed_p2 must also exclude cur and adj[cur].
             BS p2_int = allowed_p2.andnot(adj[cur]);
             p2_int.clear(cur);
             p2_int.clear(u);
@@ -1059,7 +1059,7 @@ static VerifyResult run_fast_verify_impl(const Graph& g, int k, bool check_sat_i
             if (g.has_edge(u, v)) {
                 ++res.del_total;
                 if (solver.check_del_sat_pair(u, v, cyc)) {
-                    // Internal sanity check on witness!
+                    // Self-check generated witness.
                     if (!is_induced_cycle_in_modified(g, k, cyc, u, v) || !cycle_contains_both(cyc, u, v)) {
                         throw std::runtime_error("INTERNAL ERROR: fast solver produced invalid del-sat witness for (" +
                                                  std::to_string(u) + "," + std::to_string(v) + ")");

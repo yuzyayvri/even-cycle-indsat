@@ -1,14 +1,13 @@
 /-
   Finite counting utilities and local structural lemmas for induced cycles
-  and induced paths in `Gm m` (Lemmas 3.1–3.2 of `02_gm_complete_theorem.md`).
-  Zero Mathlib dependencies.
+  and induced paths in `Gm m`.
 -/
 
 import GmLemmas
 
 namespace IndSat.Gm
 
-/-! ### Tiny zero-mathlib finite summation helpers -/
+/-! ### Finite summation helpers -/
 
 /-- Sum of `g 0 + g 1 + ... + g (n - 1)`. -/
 def sumRange : (n : Nat) → (Nat → Nat) → Nat
@@ -80,11 +79,11 @@ theorem sumRange_eq_sum_indicator (n k : Nat) (idx : Nat → Nat)
     | succ n ih =>
       simp only [sumRange]
       by_cases heq : idx p = n
-      · rw [if_pos heq]
+      · rw [ite_eq_left heq]
         have hz : sumRange n (fun i => if idx p = i then 1 else 0) = 0 :=
           sumRange_zero_of_all fun i hi => by simp [show idx p ≠ i by omega]
         rw [hz]
-      · rw [if_neg heq, Nat.add_zero]
+      · rw [ite_eq_right heq, Nat.add_zero]
         exact ih (by omega)
   calc sumRange k (fun p => sumRange n (fun i => if idx p = i then 1 else 0))
       = sumRange k (fun _ => 1) := sumRange_congr hone
@@ -173,8 +172,8 @@ theorem countRange_ge_two {n : Nat} {p : Nat → Bool} {a b : Nat}
         · subst h2; simp [h1]
         · simp [h1, h2]
     rw [this, sumRange_add]
-    rw [sumRange_single ha (fun i _ hne => by simp [hne]), if_pos rfl]
-    rw [sumRange_single hb (fun i _ hne => by simp [hne]), if_pos rfl]
+    rw [sumRange_single ha (fun i _ hne => by simp [hne]), ite_eq_left rfl]
+    rw [sumRange_single hb (fun i _ hne => by simp [hne]), ite_eq_left rfl]
   omega
 
 /-- Helper: if `p` holds for at least `1` index `< n`, then `countRange n p ≥ 1`. -/
@@ -227,7 +226,7 @@ theorem inS_false_iff (v : GmV m) : S.inS v = false ↔ ∀ p : Fin k, S.f p ≠
       exact (h p hp).elim
 
 /-- The two vertices `u, v` are joined by an edge of `S` (not just `Gm m` —
-    since `S` is induced, this is equivalent to `inS u ∧ inS v ∧ adj u v`!). -/
+    since `S` is induced, this is equivalent to `inS u ∧ inS v ∧ adj u v`. -/
 theorem adj_of_inS {u v : GmV m} (hu : S.inS u = true) (hv : S.inS v = true)
     (hadj : (Gm m hm).adj u v) :
     ∃ p q : Fin k, S.f p = u ∧ S.f q = v ∧
@@ -483,7 +482,7 @@ theorem no_c4_inS (h5 : k ≥ 5) {u1 u2 u3 u4 : GmV m}
     · rw [Nat.mod_eq_sub_mod (by omega : k ≤ p0.val + k - 4), Nat.mod_eq_of_lt (by omega)] at heq
       omega
 
-/-- An induced cycle or path of length `k ≥ 7` contains NO `C_6` (Wait: `k ≥ 7`!). -/
+/-- An induced cycle or path of length `k ≥ 7` contains no `C_6`. -/
 theorem no_c6_inS (hk7 : k ≥ 7) {v0 v1 v2 v3 v4 v5 : GmV m}
     (hv0 : S.inS v0 = true) (hv1 : S.inS v1 = true) (hv2 : S.inS v2 = true)
     (hv3 : S.inS v3 = true) (hv4 : S.inS v4 = true) (hv5 : S.inS v5 = true)
@@ -579,7 +578,7 @@ theorem hCnt_le_two (i : Nat) (b : Bool) : S.hCnt i b ≤ 2 := by
   let u1 := mkV m hm i true b
   let v0 := mkV m hm (i + 1) b false
   let v1 := mkV m hm (i + 1) b true
-  -- Triangle exclusion: `v0` and `v1` are adjacent, so no `u_a` can coexist with both `v0` and `v1`!
+  -- Triangle exclusion: `v0` and `v1` are adjacent, so no `u_a` can coexist with both `v0` and `v1`.
   have hvv : (Gm m hm).adj v0 v1 := (adj_mkV_iff hm _ _ _ _ _ _).mpr (Or.inl ⟨rfl, rfl, rfl⟩)
   have hu0v0 : (Gm m hm).adj u0 v0 := (adj_mkV_iff hm _ _ _ _ _ _).mpr (Or.inr (Or.inl ⟨rfl, rfl⟩))
   have hu0v1 : (Gm m hm).adj u0 v1 := (adj_mkV_iff hm _ _ _ _ _ _).mpr (Or.inr (Or.inl ⟨rfl, rfl⟩))
@@ -622,7 +621,7 @@ theorem hCnt_eq_two_iff (i : Nat) (b : Bool) :
   · exact (S.no_triangle_inS h_u1 h_v0 h_v1 hu1v0 hvv ((Gm m hm).symm hu1v1)).elim
   · exact (S.no_triangle_inS h_u0 h_v0 h_v1 hu0v0 hvv ((Gm m hm).symm hu0v1)).elim
 
-/-- Lemma 3.1 (part 3): `cCnt i ≤ 4`, and if `k ≥ 7`, then `cCnt i ≤ 3`! -/
+/-- Lemma 3.1 (part 3): `cCnt i ≤ 4`, and if `k ≥ 7`, then `cCnt i ≤ 3`. -/
 theorem cCnt_le_three (hk7 : k ≥ 7) (i : Nat) : S.cCnt i ≤ 3 := by
   have h0 := S.hCnt_le_two i false
   have h1 := S.hCnt_le_two i true
@@ -700,12 +699,12 @@ theorem sum_deg_inS_eq_two (hcyc : isCycle = true) (u : GmV m) (hu : S.inS u = t
     intro h; have hv := congrArg Fin.val h; dsimp only [q1, q2] at hv
     have h1 : (p.val + 1) % k = if p.val + 1 < k then p.val + 1 else 0 := by
       by_cases h' : p.val + 1 < k
-      · rw [if_pos h', Nat.mod_eq_of_lt h']
-      · rw [if_neg h', show p.val + 1 = k by omega, Nat.mod_self]
+      · rw [ite_eq_left h', Nat.mod_eq_of_lt h']
+      · rw [ite_eq_right h', show p.val + 1 = k by omega, Nat.mod_self]
     have h2 : (p.val + k - 1) % k = if p.val = 0 then k - 1 else p.val - 1 := by
       by_cases h' : p.val = 0
-      · rw [if_pos h', h', show 0 + k - 1 = k - 1 by omega, Nat.mod_eq_of_lt (by omega)]
-      · rw [if_neg h', show p.val + k - 1 = (p.val - 1) + k by omega, Nat.add_mod_right,
+      · rw [ite_eq_left h', h', show 0 + k - 1 = k - 1 by omega, Nat.mod_eq_of_lt (by omega)]
+      · rw [ite_eq_right h', show p.val + k - 1 = (p.val - 1) + k by omega, Nat.add_mod_right,
             Nat.mod_eq_of_lt (by omega)]
     rw [h1, h2] at hv; split at hv <;> split at hv <;> omega
   have hne_w : S.f q1 ≠ S.f q2 := fun h => hne_q (S.inj _ _ h)
@@ -717,7 +716,7 @@ theorem sum_deg_inS_eq_two (hcyc : isCycle = true) (u : GmV m) (hu : S.inS u = t
       rcases (S.inS_iff w).mp hw with ⟨q, hq⟩
       have hcy : SimpleGraph.cycAdj k p q := by
         have := (S.adj_iff p q).mp (by rwa [hp, hq])
-        rwa [hcyc, if_pos rfl] at this
+        rwa [hcyc, ite_eq_left rfl] at this
       unfold SimpleGraph.cycAdj at hcy
       rcases hcy with h1 | h2
       · left; rw [← hq]; congr 1; exact Fin.ext h1.symm
@@ -731,10 +730,10 @@ theorem sum_deg_inS_eq_two (hcyc : isCycle = true) (u : GmV m) (hu : S.inS u = t
           dsimp only [q2]; rw [← h2, Nat.zero_add, Nat.mod_eq_of_lt (by omega)]; omega
     · rintro (rfl | rfl)
       · refine ⟨?_, (S.inS_iff _).mpr ⟨q1, rfl⟩⟩
-        rw [← hp]; apply (S.adj_iff p q1).mpr; rw [hcyc, if_pos rfl]
+        rw [← hp]; apply (S.adj_iff p q1).mpr; rw [hcyc, ite_eq_left rfl]
         left; rfl
       · refine ⟨?_, (S.inS_iff _).mpr ⟨q2, rfl⟩⟩
-        rw [← hp]; apply (S.adj_iff p q2).mpr; rw [hcyc, if_pos rfl]
+        rw [← hp]; apply (S.adj_iff p q2).mpr; rw [hcyc, ite_eq_left rfl]
         right; dsimp only [q2]
         rw [Nat.mod_add_mod, show p.val + k - 1 + 1 = p.val + k by omega, Nat.add_mod_right,
             Nat.mod_eq_of_lt hp']
@@ -800,8 +799,8 @@ theorem sum_deg_inS_eq_two (hcyc : isCycle = true) (u : GmV m) (hu : S.inS u = t
               exact (h2 (h_inj _ hnd j j2 (by omega) (by omega) (eq2.trans he2.symm))).elim
         simp [hfalse, h1, h2]
   rw [hsum_eq, sumRange_add,
-      sumRange_single hj1 (fun i _ h => if_neg h), if_pos rfl,
-      sumRange_single hj2 (fun i _ h => if_neg h), if_pos rfl]
+      sumRange_single hj1 (fun i _ h => ite_eq_right h), ite_eq_left rfl,
+      sumRange_single hj2 (fun i _ h => ite_eq_right h), ite_eq_left rfl]
 
 /-- Clean degree-2 expansion at `mkV m hm i a b` in any induced cycle. -/
 theorem deg_mkV_eq_two (hcyc : isCycle = true) (i : Nat) (a b : Bool)
@@ -995,7 +994,7 @@ theorem sum_bCnt_eq_k : sumRange m S.bCnt = k := by
         rw [sumRange_single q.isLt]
         · simp [Nat.mod_eq_of_lt q.isLt, hq]
         · intro p hp hne
-          rw [if_neg]
+          rw [ite_eq_right]
           intro heq
           have : (⟨p % k, Nat.mod_lt _ (by have := S.hk; omega)⟩ : Fin k) = q :=
             S.inj _ _ (heq.trans hq.symm)

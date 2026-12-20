@@ -34,7 +34,7 @@ int main(int argc, char** argv) {
             auto g = make_choi<2>(m, 0);
             bool hit = false;
             if (!is_bipartite(g) && diameter_le(g, k - 1, 0)) {
-                // Note: standard Choi G_m is vertex-transitive!
+                // Standard Choi G_m is vertex-transitive.
                 auto r = check_vt(g, k, true);
                 if (r.is_indsat()) hit = true;
             }
@@ -113,7 +113,7 @@ int main(int argc, char** argv) {
         }
     }
 
-    // 4. Gaussian integer circulants C_n(1, s) where s^2 == -1 mod n (4-regular!), n <= 120
+    // 4. Gaussian integer circulants C_n(1, s) with s^2 == -1 (mod n), 4-regular, n <= 120.
     std::cout << "\n=== 4. Gaussian circulants C_n(1, s) with s^2 == -1 mod n (4-reg, n<=120) ===\n";
     for (int n = 5; n <= 120; ++n) {
         int s = -1;
@@ -137,7 +137,7 @@ int main(int argc, char** argv) {
         }
     }
 
-    // 5. Generalized Petersen GP(n, r) for n = 5..50, k = 4..26 (cubic!)
+    // 5. Generalized Petersen GP(n, r) for n = 5..50, k = 4..26 (cubic).
     std::cout << "\n=== 5. GP(n, r) (cubic, 2n vtx) hits for k=4..26, n=5..40 ===\n";
     for (int n = 5; n <= 40; ++n) {
         for (int r = 1; r < n / 2; ++r) {

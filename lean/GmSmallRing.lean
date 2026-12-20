@@ -62,7 +62,7 @@ private theorem sum_deg_inS_path {m k : Nat} {hm : m ≥ 3}
       exact hpa
   by_cases h0 : p.val = 0
   · have hu_eq : u = S.f ⟨0, by omega⟩ := by rw [← hp]; congr 1; exact Fin.ext h0
-    rw [if_pos (Or.inl hu_eq)]
+    rw [ite_eq_left (Or.inl hu_eq)]
     let q1 : Fin k := ⟨1, by omega⟩
     have hdeg1 : ∀ w, ((Gm m hm).adj u w ∧ S.inS w = true) ↔ w = S.f q1 := by
       intro w; rw [hadj_path]
@@ -87,10 +87,10 @@ private theorem sum_deg_inS_path {m k : Nat} {hm : m ≥ 3}
             · have eq1 := (hdeg1 _).mp ((h_get j hj).mp hc)
               exact (h1 (h_inj _ hnd j j1 (by omega) (by omega) (eq1.trans he1.symm))).elim
           simp [hf, h1]
-    rw [hsum, sumRange_single hj1 (fun i _ h => if_neg h), if_pos rfl]
+    rw [hsum, sumRange_single hj1 (fun i _ h => ite_eq_right h), ite_eq_left rfl]
   · by_cases hlast : p.val = k - 1
     · have hu_eq : u = S.f ⟨k - 1, by omega⟩ := by rw [← hp]; congr 1; exact Fin.ext hlast
-      rw [if_pos (Or.inr hu_eq)]
+      rw [ite_eq_left (Or.inr hu_eq)]
       let q1 : Fin k := ⟨k - 2, by omega⟩
       have hdeg1 : ∀ w, ((Gm m hm).adj u w ∧ S.inS w = true) ↔ w = S.f q1 := by
         intro w; rw [hadj_path]
@@ -115,12 +115,12 @@ private theorem sum_deg_inS_path {m k : Nat} {hm : m ≥ 3}
               · have eq1 := (hdeg1 _).mp ((h_get j hj).mp hc)
                 exact (h1 (h_inj _ hnd j j1 (by omega) (by omega) (eq1.trans he1.symm))).elim
             simp [hf, h1]
-      rw [hsum, sumRange_single hj1 (fun i _ h => if_neg h), if_pos rfl]
+      rw [hsum, sumRange_single hj1 (fun i _ h => ite_eq_right h), ite_eq_left rfl]
     · have hne_ends : ¬ (u = S.f ⟨0, by omega⟩ ∨ u = S.f ⟨k - 1, by omega⟩) := by
         rintro (he | he)
         · have := congrArg Fin.val (S.inj _ _ (hp.trans he)); exact h0 this
         · have := congrArg Fin.val (S.inj _ _ (hp.trans he)); exact hlast this
-      rw [if_neg hne_ends]
+      rw [ite_eq_right hne_ends]
       let q1 : Fin k := ⟨p.val + 1, by omega⟩
       let q2 : Fin k := ⟨p.val - 1, by omega⟩
       have hne_q : q1 ≠ q2 := fun h => by have := congrArg Fin.val h; dsimp [q1, q2] at this; omega
@@ -163,8 +163,8 @@ private theorem sum_deg_inS_path {m k : Nat} {hm : m ≥ 3}
                   · exact (h2 (h_inj _ hnd j j2 (by omega) (by omega) (eq2.trans he2.symm))).elim
               simp [hf, h1, h2]
       rw [hsum, sumRange_add,
-          sumRange_single hj1 (fun i _ h => if_neg h), if_pos rfl,
-          sumRange_single hj2 (fun i _ h => if_neg h), if_pos rfl]
+          sumRange_single hj1 (fun i _ h => ite_eq_right h), ite_eq_left rfl,
+          sumRange_single hj2 (fun i _ h => ite_eq_right h), ite_eq_left rfl]
 
 /-- Clean degree expansion at `mkV m hm i a b` in any induced path from `0^{00}` to `0^{11}`. -/
 private theorem deg_mkV_path {m k : Nat} {hm : m ≥ 3}
@@ -310,8 +310,8 @@ private theorem sum_cCnt_add_mCnt_path {m k : Nat} {hm : m ≥ 3}
     have h2 : sumRange m (fun i => S.cCnt (i % m)) = sumRange m S.cCnt := sumRange_congr fun i _ => S.cCnt_mod _
     rw [h1, h2] at this; exact this
   have hsingle : sumRange m (fun i => if i % m = 0 then 2 else 0) = 2 := by
-    rw [sumRange_single (by omega : 0 < m) (fun i hi hne => by rw [Nat.mod_eq_of_lt hi, if_neg hne]),
-        Nat.zero_mod, if_pos rfl]
+    rw [sumRange_single (by omega : 0 < m) (fun i hi hne => by rw [Nat.mod_eq_of_lt hi, ite_eq_right hne]),
+        Nat.zero_mod, ite_eq_left rfl]
   rw [hshift, hsingle] at hsum
   omega
 
@@ -349,7 +349,7 @@ private theorem mCnt_le_one_of_ne_zero {m k : Nat} {hm : m ≥ 3} (hk7 : k ≥ 7
       intro b
       have hu : S.inS (mkV m hm i false b) = true := by cases b <;> assumption
       have h := deg_mkV_path S h0 hl i false b hu
-      rw [if_neg (show ¬ (i % m = 0 ∧ _) from fun hc => hi hc.1), hno_prev false false, hno_prev true false] at h
+      rw [ite_eq_right (show ¬ (i % m = 0 ∧ _) from fun hc => hi hc.1), hno_prev false false, hno_prev true false] at h
       cases hf : S.inS (mkV m hm (i + 1) b false) <;> cases ht : S.inS (mkV m hm (i + 1) b true)
       · rw [hf, ht] at h; cases b <;> simp [h00, h01] at h
       · right; rfl
@@ -396,7 +396,7 @@ private theorem cCnt_ge_two_of_mCnt_pos_path {m k : Nat} {hm : m ≥ 3}
     intro b
     have hu : S.inS (mkV m hm i a b) = true := by cases b <;> assumption
     have h := deg_mkV_path S h0 hl i a b hu
-    rw [if_neg (show ¬ (i % m = 0 ∧ _) from fun hc => hi hc.1), hno0, hno1] at h
+    rw [ite_eq_right (show ¬ (i % m = 0 ∧ _) from fun hc => hi hc.1), hno0, hno1] at h
     cases hf : S.inS (mkV m hm (i + 1) b false) <;> cases ht : S.inS (mkV m hm (i + 1) b true)
     · rw [hf, ht] at h; cases b <;> simp [h_0, h_1] at h
     · right; rfl
@@ -606,7 +606,7 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
           · exact ha
           · exact (hnone ⟨i, j, h1, h2, hc⟩).elim
           · exact (hnone ⟨j, i, h2, h1, SimpleGraph.cycAdj_symm hc⟩).elim
-    -- Wait: we only need `not_free`? No, for `m ≤ t - 1`, `Gm m` IS `C_{2t}`-free! So `h_no_all` holds!
+    -- For `m ≤ t - 1`, `Gm m` is `C_{2t}`-free, so `h_no_all` holds.
     rcases hpu_pv with ⟨pu, pv, hgu, hgv, hcy_uv⟩
     -- Orient the cycle so `f 0 = g pu`, `f (2t - 1) = g pv`
     let f : Fin (2 * t) → GmV m :=
@@ -680,28 +680,28 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
                 else if pu.val + 1 < a.val then pu.val + 1 + 2 * t - a.val
                 else pu.val + 1 - a.val := by
               by_cases h0' : a.val = 0
-              · rw [if_pos h0', h0', Nat.sub_zero, show pu.val + 2 * t + 1 = (pu.val + 1) + 2 * t by omega,
+              · rw [ite_eq_left h0', h0', Nat.sub_zero, show pu.val + 2 * t + 1 = (pu.val + 1) + 2 * t by omega,
                     Nat.add_mod_right]
-              · rw [if_neg h0']
+              · rw [ite_eq_right h0']
                 by_cases h1' : pu.val + 1 < a.val
-                · rw [if_pos h1', show pu.val + 2 * t - a.val + 1 = pu.val + 1 + 2 * t - a.val by omega,
+                · rw [ite_eq_left h1', show pu.val + 2 * t - a.val + 1 = pu.val + 1 + 2 * t - a.val by omega,
                       Nat.mod_eq_of_lt (by omega)]
-                · rw [if_neg h1', show pu.val + 2 * t - a.val + 1 = (pu.val + 1 - a.val) + 2 * t by omega,
+                · rw [ite_eq_right h1', show pu.val + 2 * t - a.val + 1 = (pu.val + 1 - a.val) + 2 * t by omega,
                       Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
             have hB : (pu.val + 2 * t - b.val) % (2 * t) =
                 if pu.val < b.val then pu.val + 2 * t - b.val else pu.val - b.val := by
               by_cases h1' : pu.val < b.val
-              · rw [if_pos h1', Nat.mod_eq_of_lt (by omega)]
-              · rw [if_neg h1', show pu.val + 2 * t - b.val = (pu.val - b.val) + 2 * t by omega,
+              · rw [ite_eq_left h1', Nat.mod_eq_of_lt (by omega)]
+              · rw [ite_eq_right h1', show pu.val + 2 * t - b.val = (pu.val - b.val) + 2 * t by omega,
                     Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
             have hC : (pu.val + 1) % (2 * t) = if pu.val + 1 < 2 * t then pu.val + 1 else 0 := by
               by_cases h1' : pu.val + 1 < 2 * t
-              · rw [if_pos h1', Nat.mod_eq_of_lt h1']
-              · rw [if_neg h1', show pu.val + 1 = 2 * t by omega, Nat.mod_self]
+              · rw [ite_eq_left h1', Nat.mod_eq_of_lt h1']
+              · rw [ite_eq_right h1', show pu.val + 1 = 2 * t by omega, Nat.mod_self]
             have hD : (b.val + 1) % (2 * t) = if b.val + 1 < 2 * t then b.val + 1 else 0 := by
               by_cases h1' : b.val + 1 < 2 * t
-              · rw [if_pos h1', Nat.mod_eq_of_lt h1']
-              · rw [if_neg h1', show b.val + 1 = 2 * t by omega, Nat.mod_self]
+              · rw [ite_eq_left h1', Nat.mod_eq_of_lt h1']
+              · rw [ite_eq_right h1', show b.val + 1 = 2 * t by omega, Nat.mod_self]
             rw [hA, hB, hC, hD]
             by_cases h0' : a.val = 0 <;> by_cases h1' : pu.val + 1 < a.val <;>
             by_cases h2' : pu.val < b.val <;> by_cases h3' : pu.val + 1 < 2 * t <;>
@@ -721,8 +721,8 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
             have ha := a.isLt; have hb := b.isLt; have hpu := pu.isLt
             have hred : ∀ x : Nat, x < 4 * t → x % (2 * t) = if x < 2 * t then x else x - 2 * t := fun x hx => by
               by_cases h' : x < 2 * t
-              · rw [if_pos h', Nat.mod_eq_of_lt h']
-              · rw [if_neg h', Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+              · rw [ite_eq_left h', Nat.mod_eq_of_lt h']
+              · rw [ite_eq_right h', Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
             rw [hred _ (by omega), hred _ (by omega)] at h
             apply Fin.ext; split at h <;> split at h <;> omega
           constructor
@@ -775,21 +775,21 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
                 else if pu.val + a.val + 1 < 2 * t then pu.val + a.val + 1
                 else pu.val + a.val + 1 - 2 * t := by
               by_cases h0' : a.val + 1 = 2 * t
-              · rw [if_pos h0', show pu.val + a.val + 1 = pu.val + 2 * t by omega,
+              · rw [ite_eq_left h0', show pu.val + a.val + 1 = pu.val + 2 * t by omega,
                     Nat.add_mod_right, Nat.mod_eq_of_lt hpu]
-              · rw [if_neg h0']
+              · rw [ite_eq_right h0']
                 by_cases h1' : pu.val + a.val + 1 < 2 * t
-                · rw [if_pos h1', Nat.mod_eq_of_lt h1']
-                · rw [if_neg h1', Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+                · rw [ite_eq_left h1', Nat.mod_eq_of_lt h1']
+                · rw [ite_eq_right h1', Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
             have hB : (pu.val + b.val) % (2 * t) =
                 if pu.val + b.val < 2 * t then pu.val + b.val else pu.val + b.val - 2 * t := by
               by_cases h1' : pu.val + b.val < 2 * t
-              · rw [if_pos h1', Nat.mod_eq_of_lt h1']
-              · rw [if_neg h1', Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+              · rw [ite_eq_left h1', Nat.mod_eq_of_lt h1']
+              · rw [ite_eq_right h1', Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
             have hC : (a.val + 1) % (2 * t) = if a.val + 1 = 2 * t then 0 else a.val + 1 := by
               by_cases h1' : a.val + 1 = 2 * t
-              · rw [if_pos h1', h1', Nat.mod_self]
-              · rw [if_neg h1', Nat.mod_eq_of_lt (by omega)]
+              · rw [ite_eq_left h1', h1', Nat.mod_self]
+              · rw [ite_eq_right h1', Nat.mod_eq_of_lt (by omega)]
             rw [hA, hB, hC]
             by_cases h0' : a.val + 1 = 2 * t <;> by_cases h1' : pu.val + a.val + 1 < 2 * t <;>
             by_cases h2' : pu.val + b.val < 2 * t <;> simp [h0', h1', h2'] <;> omega
@@ -813,8 +813,8 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
             have ha := a.isLt; have hb := b.isLt; have hpu := pu.isLt
             have hred : ∀ x : Nat, x < 4 * t → x % (2 * t) = if x < 2 * t then x else x - 2 * t := fun x hx => by
               by_cases h' : x < 2 * t
-              · rw [if_pos h', Nat.mod_eq_of_lt h']
-              · rw [if_neg h', Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+              · rw [ite_eq_left h', Nat.mod_eq_of_lt h']
+              · rw [ite_eq_right h', Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
             rw [hred _ (by omega), hred _ (by omega)] at h
             apply Fin.ext; split at h <;> split at h <;> omega
           constructor
@@ -945,7 +945,7 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
                 have hb := block_handshake_path S hf0 hfl i
                 have hprev : S.cCnt (i + m - 1) = S.cCnt (i - 1) := by
                   rw [← S.cCnt_mod (i + m - 1), show i + m - 1 = (i - 1) + m by omega, Nat.add_mod_right, S.cCnt_mod]
-                rw [hprev, h2, hci2, hmi1, if_neg (by rw [Nat.mod_eq_of_lt (by omega)]; omega)] at hb
+                rw [hprev, h2, hci2, hmi1, ite_eq_right (by rw [Nat.mod_eq_of_lt (by omega)]; omega)] at hb
                 omega
               -- Find `a` with matching edge in `B_i` and single vertex `w = i^{!a, b}`
               have ha_ex : ∃ a : Bool, S.inS (mkV m hm3 i a false) = true ∧ S.inS (mkV m hm3 i a true) = true ∧
@@ -966,7 +966,7 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
                   S.inS (mkV m hm3 (i + 1) x false) = true ∨ S.inS (mkV m hm3 (i + 1) x true) = true := fun x => by
                 have hu : S.inS (mkV m hm3 i a x) = true := by cases x <;> assumption
                 have h := deg_mkV_path S hf0 hfl i a x hu
-                rw [if_neg (show ¬ (i % m = 0 ∧ _) from fun hc => by rw [Nat.mod_eq_of_lt (by omega)] at hc; omega),
+                rw [ite_eq_right (show ¬ (i % m = 0 ∧ _) from fun hc => by rw [Nat.mod_eq_of_lt (by omega)] at hc; omega),
                     S.match_blocks_prev i a hma0 hma1 false,
                     S.match_blocks_prev i a hma0 hma1 true] at h
                 cases hf' : S.inS (mkV m hm3 (i + 1) x false) <;> cases ht' : S.inS (mkV m hm3 (i + 1) x true)
@@ -990,7 +990,7 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
                   have := hh_pos (!b); unfold InducedSub.cCnt at hci2
                   cases b <;> simp_all <;> omega
               have hdeg_w := deg_mkV_path S hf0 hfl i (!a) b hw_in
-              rw [if_neg (show ¬ (i % m = 0 ∧ _) from fun hc => by rw [Nat.mod_eq_of_lt (by omega)] at hc; omega),
+              rw [ite_eq_right (show ¬ (i % m = 0 ∧ _) from fun hc => by rw [Nat.mod_eq_of_lt (by omega)] at hc; omega),
                   hw_out, hno_w_next false, hno_w_next true] at hdeg_w
               have hp0_in : S.inS (mkV m hm3 (i - 1) false (!a)) = true := by
                 have hmk_p : ∀ c : Bool, mkV m hm3 (i + m - 1) c (!a) = mkV m hm3 (i - 1) c (!a) := fun c =>
@@ -1086,8 +1086,8 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
                   have hiq_eq : iq.val = (i + 1) % m := by
                     rw [← hiq]
                     by_cases hw : i + 1 < m
-                    · rw [if_pos hw, Nat.mod_eq_of_lt hw]
-                    · rw [if_neg hw, show i + 1 = m by omega, Nat.mod_self]
+                    · rw [ite_eq_left hw, Nat.mod_eq_of_lt hw]
+                    · rw [ite_eq_right hw, show i + 1 = m by omega, Nat.mod_self]
                   have : mkV m hm3 iq.val aq bq = mkV m hm3 (i + 1) b bq :=
                     (mkV_eq_iff hm3 _ _ _ _ _ _).mpr ⟨by rw [Nat.mod_eq_of_lt iq.isLt, hiq_eq], hbq.symm, rfl⟩
                   rw [this, hno_w_next bq] at hq_in; exact Bool.false_ne_true hq_in
@@ -1156,7 +1156,7 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
               -- Both `i^{a,0}` and `i^{a,1}` have their second neighbor in `B_{i+1}`, consuming all of `cCnt i = 2`!
               have hh_eq1 : ∀ x : Bool, S.hCnt i x = 1 := fun x => by
                 have hd := deg_mkV_path S hf0 hfl i a x (by cases x <;> assumption)
-                rw [if_neg (show ¬ (i % m = 0 ∧ _) from fun hc => by rw [Nat.mod_eq_of_lt him] at hc; omega),
+                rw [ite_eq_right (show ¬ (i % m = 0 ∧ _) from fun hc => by rw [Nat.mod_eq_of_lt him] at hc; omega),
                     hno_prev false, hno_prev true] at hd
                 have hge : 1 ≤ S.hCnt i x := by
                   have hex : S.inS (mkV m hm3 (i + 1) x false) = true ∨ S.inS (mkV m hm3 (i + 1) x true) = true := by
@@ -1170,7 +1170,7 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
                 unfold InducedSub.cCnt at hci2
                 have h0' : 1 ≤ S.hCnt i false := by
                   have hd0 := deg_mkV_path S hf0 hfl i a false hma0
-                  rw [if_neg (show ¬ (i % m = 0 ∧ _) from fun hc => by rw [Nat.mod_eq_of_lt him] at hc; omega), hno_prev false, hno_prev true] at hd0
+                  rw [ite_eq_right (show ¬ (i % m = 0 ∧ _) from fun hc => by rw [Nat.mod_eq_of_lt him] at hc; omega), hno_prev false, hno_prev true] at hd0
                   have hex : S.inS (mkV m hm3 (i + 1) false false) = true ∨ S.inS (mkV m hm3 (i + 1) false true) = true := by
                     cases hf' : S.inS (mkV m hm3 (i + 1) false false) <;> cases ht' : S.inS (mkV m hm3 (i + 1) false true)
                     · rw [hf', ht'] at hd0; simp [hma1] at hd0
@@ -1180,7 +1180,7 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
                   rcases hex with h | h <;> unfold InducedSub.hCnt <;> cases a <;> simp [hma0, h] <;> omega
                 have h1' : 1 ≤ S.hCnt i true := by
                   have hd1 := deg_mkV_path S hf0 hfl i a true hma1
-                  rw [if_neg (show ¬ (i % m = 0 ∧ _) from fun hc => by rw [Nat.mod_eq_of_lt him] at hc; omega), hno_prev false, hno_prev true] at hd1
+                  rw [ite_eq_right (show ¬ (i % m = 0 ∧ _) from fun hc => by rw [Nat.mod_eq_of_lt him] at hc; omega), hno_prev false, hno_prev true] at hd1
                   have hex : S.inS (mkV m hm3 (i + 1) true false) = true ∨ S.inS (mkV m hm3 (i + 1) true true) = true := by
                     cases hf' : S.inS (mkV m hm3 (i + 1) true false) <;> cases ht' : S.inS (mkV m hm3 (i + 1) true true)
                     · rw [hf', ht'] at hd1; simp [hma0] at hd1
@@ -1296,16 +1296,16 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
                 rw [hq_mk, adj_mkV_nat_iff hm3 him iq.isLt] at hadj
                 rcases hadj with ⟨hiq, haq, hbq⟩ | ⟨hiq, _⟩ | ⟨hiq, ha_eq⟩
                 · exact (hne_q (by rw [hq_mk, hiq, haq, hbq])).elim
-                · rw [if_pos (by omega)] at hiq
+                · rw [ite_eq_left (by omega)] at hiq
                   change decide (i + 1 ≤ iq.val ∧ iq.val ≤ m - 1) = true
                   exact decide_eq_true ⟨by omega, by omega⟩
                 · exfalso
                   have hprev_eq : (i + m - 1) % m = iq.val := by
                     have hq_lt := iq.isLt
                     by_cases hw : iq.val + 1 < m
-                    · rw [if_pos hw] at hiq
+                    · rw [ite_eq_left hw] at hiq
                       rw [show i + m - 1 = iq.val + m by omega, Nat.add_mod_right, Nat.mod_eq_of_lt hq_lt]
-                    · rw [if_neg hw] at hiq; omega
+                    · rw [ite_eq_right hw] at hiq; omega
                   have : mkV m hm3 iq.val aq bq = mkV m hm3 (i + m - 1) aq a :=
                     (mkV_eq_iff hm3 _ _ _ _ _ _).mpr ⟨by rw [Nat.mod_eq_of_lt iq.isLt, hprev_eq], rfl, ha_eq⟩
                   rw [this, hno_prev aq] at hq_in; exact Bool.false_ne_true hq_in
@@ -1466,7 +1466,7 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
           have hprev : S.cCnt (i + 1 + m - 1) = 3 := by
             rw [← S.cCnt_mod (i + 1 + m - 1), show i + 1 + m - 1 = i + m by omega,
                 Nat.add_mod_right, S.cCnt_mod]; exact hc0
-          rw [hprev, hc1, hm1, if_neg (by rw [Nat.mod_eq_of_lt (by omega)]; omega)] at hb
+          rw [hprev, hc1, hm1, ite_eq_right (by rw [Nat.mod_eq_of_lt (by omega)]; omega)] at hb
           have hb4 : S.bCnt (i + 1) = 4 := by omega
           have hm2 : S.mCnt (i + 1) = 2 := by
             unfold InducedSub.bCnt at hb4; unfold InducedSub.mCnt
@@ -1599,12 +1599,8 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
               · exact ⟨true, by omega, by change S.hCnt 1 false = 1; omega⟩
             rcases hb_ex with ⟨b, hb2, hnb1⟩
             rcases (S.hCnt_eq_two_iff 1 b).mp hb2 with ⟨u0, u1, _⟩
-            -- From `mCnt 0 = 1`: either `0^{00}, 0^{01} ∈ S` (giving `1^{0, d}` via `0^{00}`? NO, `0^{01}` touches `1^{1, d}`!),
-            -- wait: `0^{00}` has degree 1, already uses `0^{01}`, so `0^{00}` has NO edges to `B_1`!
-            -- So `0^{00}-0^{01}` works with `1 ∈ S_3`? Wait: `0^{01}` touches `1^{1, d}`, and `B_1` has `1^{0,b}, 1^{1,b}, 1^{a,!b}` —
-            -- if `a = 1`, then `0^{01}` touches BOTH `1^{1,b}` and `1^{1,!b}` (triangle!);
-            -- if `a = 0`, then `0^{11}` (degree 1) touches `1^{1,b}` (wait: `1^{1,b}` is adjacent to `0^{01}` AND `0^{11}`!),
-            -- so `cCnt 0 ≥ 2`, contradicting `cCnt 0 = 1`!
+            -- `mCnt 0 = 1` with `1 ∈ S_3`: `0^{00}-0^{01}` touches `1^{1,d}` and `0^{11}` touches `1^{1,b}`,
+            -- forcing `cCnt 0 ≥ 2` (contradicting `cCnt 0 = 1`) or a triangle in `B_1`.
             have ha_ex : ∃ a : Bool, S.inS (mkV m hm3 1 a (!b)) = true := by
               unfold InducedSub.hCnt at hnb1
               cases hA : S.inS (mkV m hm3 1 false (!b)) <;> cases hB : S.inS (mkV m hm3 1 true (!b))
@@ -1630,8 +1626,8 @@ theorem not_addSat_of_lt_t {t m : Nat} (ht : t ≥ 4) (hm3 : m ≥ 3) (hlt : m �
                 unfold InducedSub.cCnt InducedSub.hCnt
                 cases b <;> simp [hin00, h10, u0] <;> omega
               omega
-        -- `p3 1 = false` ALREADY suffices!! `S_3 ⊆ [2, m - 2]` has `len = m - 3`, so `3r ≤ (m - 3) + 2 = m - 1`!
-        -- Therefore `∑ c + ∑ m = m + 3r + 1 ≤ m + (m - 1) + 1 = 2 * m`!!
+        -- `p3 1 = false` suffices: `S_3 ⊆ [2, m - 2]` has length `m - 3`, so `3r ≤ (m - 3) + 2 = m - 1`,
+        -- giving `∑ c + ∑ m = m + 3r + 1 ≤ 2 * m`.
         have h3r_tight : 3 * r ≤ m - 1 := by
           by_cases hm3' : m = 3
           · have hr0 : r = 0 := by

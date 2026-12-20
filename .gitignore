@@ -28,14 +28,11 @@ src/search/*.bin
 *.swo
 core
 core.*
-logs/*.tmp
-logs/*.dump
-logs/*.out
-logs/*.raw
 data/candidates/*.tmp
 data/candidates/*.dump
 data/candidates/*.raw
 data/candidates/*.partial.jsonl
+data/candidates/certs/
 
 # Lean 4 / Lake
 .lake/

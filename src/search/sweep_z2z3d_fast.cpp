@@ -54,7 +54,7 @@ int main() {
         else if (total_v <= 128) run_d.template operator()<2>();
     }
 
-    // 2. Check Z2 x Z_{2d} with s0={1}, s1={a}, s01={0, d} (4-reg!) for odd d, k=4..32
+    // 2. Check Z2 x Z_{2d} with s0={1}, s1={a}, s01={0, d} (4-regular) for odd d, k=4..32.
     std::cout << "\n=== 2. Z2 x Z_{2d} (s0={1}, s1={a}, s01={0,d}), n=4d, 4-reg ===\n";
     for (int d = 3; d <= 15; ++d) {
         int n = 2 * d;

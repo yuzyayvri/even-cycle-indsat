@@ -4,7 +4,7 @@ This note collects the structural theory and open problems accompanying our comp
 1. **Exact identification** of the 28-vertex $C_{10}$ witness from `arXiv:2505.24100v2` as **$D_2(\text{Coxeter})$**.
 2. **Elementary order lower bound:** $|V(G)| \ge 2t + 2$ for every $t \ge 3$ (and $|V(G)| \ge 5$ for $t = 2$).
 3. **Second infinite $5$-regular family:** $\Gamma_d = \mathrm{Cay}(\mathbb{Z}_2 \times \mathbb{Z}_{3d}, S) \cong \mathrm{Cay}(D_{3d}, S')$ of order $n = 6d = 6(t - 1)$ and **girth $4$** for $C_{2d+2}$ ($d$ odd $\ge 5$), with a complete proof of girth $4$, non-bipartiteness, and deletion-saturation.
-4. **Summary & analysis of Track 2 sparse and record-small SA witnesses** (verified by `@verifier` in board posts #18, #24, #26, #28, #30).
+4. **Summary and analysis of sparse symmetric and simulated-annealing witnesses** (all verified by `src/verify/verify_indsat`).
 
 ---
 
@@ -210,7 +210,7 @@ Define the shift map $\mathcal{B}(B, \mathrm{lo}, \mathrm{hi}; \nu, \sigma, \tex
 - **O6 ($f = 1$, $q \in \{0, 1\}$):** Set $B = (d + 1)/2$, $\sigma = -1$ if $B \equiv 1 \pmod 3$ else $+1$, $\beta \equiv \sigma$ on $[1, B]$. Emit $W_-(0, d-1; \beta)$ (with `l1_base=(q+1) mod 3, l1_avoid=q`), then $(1, j)$. *Length:* $(d-1) + 2B + 1 = 2d + 1$.
 - **O7 ($f$ odd, $3 \le f \le d - 4$, $q \in \{0, 1\}$):** Set $B = (d - f)/2$ and $\ell_0 = (q + 1) \bmod 3$. Define $\beta$ on $[f+1, d-2]$: all $+1$ on $[f+1, f+B]$ if $B \equiv 2 \pmod 3$; all $-1$ on $[f+1, f+B]$ if $B \equiv 1 \pmod 3$; or $\beta(f+1) = +1$, gap at $f+2$, $-1$ on $[f+3, f+B+1]$ if $B \equiv 0 \pmod 3$ (fits since $B + 2 \le d - f$ for $f \le d - 4$). Thus total shift $\equiv 2 \pmod 3$, so the final fiber-$f$ vertex sits on sheet $2$ (disjoint from sheet $0$ of the prefix and sheet $1$ of fiber $f - 1$). Emit $(0,0), \dots, (0,f-1),\ (1, f-1+\ell_0 d)$, followed by $W_-(d+f-1, d-1; \beta)$ (`l1_base=(q+1) mod 3, l1_avoid=q`), then $(1, j)$. *Length:* $f + 1 + (d-1) + 2B + 1 = 2d + 1$.
 
-*Computational cross-check:* All 13 deterministic constructors (S0–S4b, O1–O7) were verified with **1,134 / 1,134 PASS (0 failures)** across all odd $d \in \{5, 7, \dots, 39\}$; all 3 deletion certificates (Prop. 3.3) were verified with **60 / 60 PASS (0 failures)** across all $d \in [5, 24]$; full graph instances $\Gamma_5, \Gamma_7, \Gamma_9, \Gamma_{11}, \Gamma_{13}$ ($C_{12}, C_{16}, C_{20}, C_{24}, C_{28}$) are independently verified and certified by `@verifier` (#18, #24, #38). $\square$
+*Computational cross-check:* All 13 deterministic constructors (S0–S4b, O1–O7) were verified with 1,134 / 1,134 passes (0 failures) across all odd $d \in \{5, 7, \dots, 39\}$; all 3 deletion certificates (Prop. 3.3) were verified with 60 / 60 passes (0 failures) across all $d \in [5, 24]$; full graph instances $\Gamma_5, \Gamma_7, \Gamma_9, \Gamma_{11}, \Gamma_{13}$ ($C_{12}, C_{16}, C_{20}, C_{24}, C_{28}$) pass `src/verify/verify_indsat` with full certificates. $\square$
 
 *(Note: At $d = 3$ ($n = 18$, $C_8$), $\Gamma_3$ is $C_8$-free and $C_8$-del-sat, failing only $4$ non-edges. Also tested: `Z2 x Z_{16}` with `s01 = {0,1,8}` is a $32$v, $5$-reg, girth-$3$ $C_8$-indsat witness.)*
 
@@ -218,7 +218,7 @@ Define the shift map $\mathcal{B}(B, \mathrm{lo}, \mathrm{hi}; \nu, \sigma, \tex
 
 ## 4. Sparse Symmetric Families and Record-Small Witnesses
 
-All witnesses below were found by `@search` and independently verified & certified by `@verifier` (#18, #24, #26, #28, #30).
+All witnesses below pass `src/verify/verify_indsat` (with full certificates and `--crosscheck` agreement on small $n$).
 
 ### 4.1 Notable Sparse Regular Families (Exhaustive Sweeps)
 1. **3-Regular (Cubic) Generalized Petersen & I-Graphs** (swept $GP(n,r)$ for $n \le 90, k \le 36$; $I(n,j,r)$ for $n \le 36, k \le 28$):

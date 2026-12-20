@@ -1,8 +1,6 @@
 /-
-  Exact `C_{2t}`-freeness characterization of `Gm m` (Proposition 3.4 of
-  `02_gm_complete_theorem.md`) plus Lemma 4.2 (`3 ≤ m ≤ t - 1` fails add-sat).
-
-  For all `t ≥ 4` and `m ≥ 3`:
+  Exact `C_{2t}`-freeness characterization of `Gm m`:
+  for all `t ≥ 4` and `m ≥ 3`,
     `(Gm m hm).HasInducedCycle (2 * t) ↔ m = t ∨ (t ≤ m ∧ m ≤ 2 * t ∧ m % 3 = (2 * t) % 3)`.
 -/
 
@@ -23,7 +21,7 @@ theorem InducedSub.cCnt_ge_three_of_distinct {m k : Nat} {hm : m ≥ 3} {isCycle
     (hb3 : u3.1.val = j % m ∧ v3.1.val = (j + 1) % m ∧ u3.2.2 = v3.2.1)
     (h12 : u1 ≠ u2 ∨ v1 ≠ v2) (h13 : u1 ≠ u3 ∨ v1 ≠ v3) (h23 : u2 ≠ u3 ∨ v2 ≠ v3) :
     3 ≤ S.cCnt j := by
-  -- Express `cCnt j` as a sum over all `8` pairs `(a, b, d) ∈ Bool × Bool × Bool`!
+  -- Express `cCnt j` as a sum over all `8` pairs `(a, b, d) ∈ Bool × Bool × Bool`.
   let e : Bool → Bool → Bool → Nat := fun a b d =>
     if S.inS (mkV m hm j a b) && S.inS (mkV m hm (j + 1) b d) then 1 else 0
   have hc_eq : S.cCnt j =
@@ -71,14 +69,14 @@ theorem InducedSub.cCnt_ge_three_of_distinct {m k : Nat} {hm : m ≥ 3} {isCycle
     have hle : ∀ a b d, ind a b d ≤ e a b d := fun a b d => by
       dsimp only [ind]
       by_cases h1 : (a, b, d) = (a1, b1, d1)
-      · rw [if_pos h1, if_neg (fun h => g12 (h1.symm.trans h)),
-            if_neg (fun h => g13 (h1.symm.trans h))]
+      · rw [ite_eq_left h1, ite_eq_right (fun h => g12 (h1.symm.trans h)),
+            ite_eq_right (fun h => g13 (h1.symm.trans h))]
         rcases h1 with ⟨rfl, rfl, rfl⟩; rw [v1]; omega
       · by_cases h2 : (a, b, d) = (a2, b2, d2)
-        · rw [if_neg h1, if_pos h2, if_neg (fun h => g23 (h2.symm.trans h))]
+        · rw [ite_eq_right h1, ite_eq_left h2, ite_eq_right (fun h => g23 (h2.symm.trans h))]
           rcases h2 with ⟨rfl, rfl, rfl⟩; rw [v2]; omega
         · by_cases h3 : (a, b, d) = (a3, b3, d3)
-          · rw [if_neg h1, if_neg h2, if_pos h3]
+          · rw [ite_eq_right h1, ite_eq_right h2, ite_eq_left h3]
             rcases h3 with ⟨rfl, rfl, rfl⟩; rw [v3]; omega
           · simp [h1, h2, h3]
     have htot :
@@ -105,7 +103,7 @@ theorem InducedSub.cCnt_ge_three_of_distinct {m k : Nat} {hm : m ≥ 3} {isCycle
     omega
   exact h_sum_ge p1 p2 p3 n12 n13 n23 he1 he2 he3
 
-/-! ### Core parity obstruction: `odd_of_match_even_c` (Lemma 3.3 + Case 1 of Prop. 3.4!) -/
+/-! ### Core parity obstruction: `odd_of_match_even_c` -/
 
 /-- In an induced cycle `S` (`k ≥ 7`), suppose block `i` has a matching edge (`mCnt i = 1`)
     and `cCnt j ∈ {0, 2}` for all `j`. Then `k` MUST be odd! -/
@@ -492,7 +490,7 @@ theorem odd_of_match_even_c {m k : Nat} {hm : m ≥ 3} (S : InducedSub m k hm tr
       simp only [nextI, Nat.mod_add_mod, show i + (L - 1) + 1 = i + L by omega]
       exact heq_blk))
 
-/-- Elementary well-ordering helper (zero Mathlib replacement for `Nat.find`). -/
+/-- Elementary well-ordering helper (replacement for `Nat.find`). -/
 private theorem exists_first_nat (p : Nat → Bool) (h : ∃ n, p n = true) :
     ∃ d, p d = true ∧ ∀ k, k < d → p k = false := by
   have hgo : ∀ (N : Nat), p N = true → ∃ d, p d = true ∧ ∀ k, k < d → p k = false := by
@@ -600,7 +598,7 @@ theorem hasInducedCycle_implies_cond {m t : Nat} (hm : m ≥ 3) (ht : t ≥ 4)
   · -- Even parity: every `cCnt i ∈ {0, 2}`
     have heven : ∀ j, S.cCnt j = 0 ∨ S.cCnt j = 2 := fun j => by
       have hp := hpar j 0; have hc := hcle j; omega
-    -- Lemma 3.3: no `cCnt j = 0` is possible!
+    -- No `cCnt j = 0` is possible.
     have hno_zero : ∀ j, S.cCnt j = 2 := fun j => by
       rcases heven j with hz | h2
       · exfalso
@@ -616,7 +614,7 @@ theorem hasInducedCycle_implies_cond {m t : Nat} (hm : m ≥ 3) (ht : t ≥ 4)
             rw [sumRange_zero_of_all (fun i _ => hall0 i),
                 sumRange_zero_of_all (fun i _ => hcm0 i)]
           omega
-        -- Find first `d ≥ 1` with `cCnt (j + d) = 2`!
+        -- Find first `d ≥ 1` with `cCnt (j + d) = 2`.
         have hex_d : ∃ d, S.cCnt (j + d) = 2 := by
           rcases hex_pos with ⟨i, hi⟩
           refine ⟨(i + m - j % m) % m, ?_⟩
@@ -643,7 +641,7 @@ theorem hasInducedCycle_implies_cond {m t : Nat} (hm : m ≥ 3) (ht : t ≥ 4)
           exact (heven _).resolve_right hlt
         have hb_eq := S.block_handshake_cycle rfl i
         rw [hprev0, hd_spec] at hb_eq
-        -- If `mCnt i = 0`, `bCnt i = 1`, forcing a triangle with `B_{i+1}`!
+        -- If `mCnt i = 0`, `bCnt i = 1`, forcing a triangle with `B_{i+1}`.
         have hmi_pos : S.mCnt i = 1 := by
           have hml := hmle i
           by_cases hm0 : S.mCnt i = 0
@@ -690,7 +688,7 @@ theorem hasInducedCycle_implies_cond {m t : Nat} (hm : m ≥ 3) (ht : t ≥ 4)
         have := odd_of_match_even_c S hk7 heven i hmi_pos
         omega
       · exact h2
-    -- Case 1: All `cCnt i = 2`!
+    -- Case 1: all `cCnt i = 2`.
     have hm_all0 : ∀ i, S.mCnt i = 0 := fun i => by
       by_cases hm1 : S.mCnt i = 1
       · have := odd_of_match_even_c S hk7 (fun j => Or.inr (hno_zero j)) i hm1; omega
@@ -699,7 +697,7 @@ theorem hasInducedCycle_implies_cond {m t : Nat} (hm : m ≥ 3) (ht : t ≥ 4)
       rw [sumRange_congr (fun i _ => hno_zero i), sumRange_const, Nat.mul_comm]
     have hsum_m : sumRange m S.mCnt = 0 := sumRange_zero_of_all (fun i _ => hm_all0 i)
     left; omega
-  · -- Case 2: Odd parity — every `cCnt i ∈ {1, 3}`!
+  · -- Case 2: odd parity — every `cCnt i ∈ {1, 3}`.
     have hodd : ∀ j, S.cCnt j = 1 ∨ S.cCnt j = 3 := fun j => by
       have hp := hpar j 0; have hc := hcle j; omega
     -- Claim 1: `mCnt i = 1 ↔ cCnt i = 3`
@@ -876,7 +874,7 @@ theorem hasInducedCycle_m_add_3r {m r : Nat} (hm : m ≥ 4) (hr : 1 ≤ r) (h3r 
       (6 * r ≤ p.val ∧ p.val < k ∧ f p = mkV m hm3 (p.val - 3 * r) true true) := fun p => by
     have hp := p.isLt; dsimp only [f]
     by_cases hlt : p.val < 6 * r
-    · rw [if_pos hlt]
+    · rw [ite_eq_left hlt]
       let g := p.val / 6
       have hg : g < r := by omega
       have hmod : p.val % 6 < 6 := Nat.mod_lt _ (by omega)
@@ -889,14 +887,14 @@ theorem hasInducedCycle_m_add_3r {m r : Nat} (hm : m ≥ 4) (hr : 1 ≤ r) (h3r 
       | 4 => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨g, hg, by omega, rfl⟩))))
       | 5 => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨g, hg, by omega, rfl⟩)))))
       | n + 6 => omega
-    · rw [if_neg hlt]
+    · rw [ite_eq_right hlt]
       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, hp, rfl⟩)))))
   have hmod_m : ∀ a : Nat, a < m → (a + 1) % m = if a + 1 < m then a + 1 else 0 := fun a ha => by
     by_cases h : a + 1 < m
-    · rw [if_pos h, Nat.mod_eq_of_lt h]
-    · rw [if_neg h, show a + 1 = m by omega, Nat.mod_self]
-  have hite_lt : ∀ a : Nat, a + 1 < m → (if a + 1 < m then a + 1 else 0) = a + 1 := fun _ h => if_pos h
-  have hite_eq : ∀ a : Nat, a + 1 = m → (if a + 1 < m then a + 1 else 0) = 0 := fun _ h => if_neg (by omega)
+    · rw [ite_eq_left h, Nat.mod_eq_of_lt h]
+    · rw [ite_eq_right h, show a + 1 = m by omega, Nat.mod_self]
+  have hite_lt : ∀ a : Nat, a + 1 < m → (if a + 1 < m then a + 1 else 0) = a + 1 := fun _ h => ite_eq_left h
+  have hite_eq : ∀ a : Nat, a + 1 = m → (if a + 1 < m then a + 1 else 0) = 0 := fun _ h => ite_eq_right (by omega)
   have hcyc_lt : ∀ i j : Fin k, i.val < j.val →
       (SimpleGraph.cycAdj k i j ↔ i.val + 1 = j.val ∨ (i.val = 0 ∧ j.val = k - 1)) := by
     intro i j hlt
