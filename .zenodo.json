@@ -1,0 +1,34 @@
+{
+  "title": "Sharpening Bounds, Order Spectra, and Sparse Families for Even-Cycle Induced Saturation",
+  "description": "Companion code, verified graph data, zero-dependency Lean 4 formalization, and manuscript sharpening order bounds, characterizing order spectra, and constructing sparse families for even-cycle induced saturation, building on Choi (arXiv:2608.24202) and Fan-Hajebi-Hajebi-Spirkl (arXiv:2505.24100).",
+  "upload_type": "software",
+  "creators": [
+    {
+      "name": "Lao, Alistaire",
+      "orcid": "0009-0004-2414-6984"
+    }
+  ],
+  "license": "MIT",
+  "version": "1.0.0",
+  "keywords": [
+    "graph theory",
+    "combinatorics",
+    "induced saturation",
+    "even cycles",
+    "Lean 4",
+    "formal verification",
+    "Cayley graphs"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://arxiv.org/abs/2608.24202",
+      "relation": "cites",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://arxiv.org/abs/2505.24100",
+      "relation": "cites",
+      "scheme": "url"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this repository, code, verified graph data, Lean 4 formalization, or manuscript, please cite it using the metadata below."
+type: software
+title: "Sharpening Bounds, Order Spectra, and Sparse Families for Even-Cycle Induced Saturation"
+authors:
+  - family-names: Lao
+    given-names: Alistaire
+    email: laoyuanalistaire@gmail.com
+    orcid: "https://orcid.org/0009-0004-2414-6984"
+version: 1.0.0
+date-released: 2026-12-20
+license: MIT
+repository-code: "https://github.com/yuzyayvri/even-cycle-indsat"
+abstract: "Companion code, verified graph data, zero-dependency Lean 4 formalization, and manuscript sharpening order bounds, characterizing order spectra, and constructing sparse families for even-cycle induced saturation, building on Choi (arXiv:2608.24202) and Fan–Hajebi–Hajebi–Spirkl (arXiv:2505.24100)."
+keywords:
+  - graph theory
+  - combinatorics
+  - induced saturation
+  - even cycles
+  - Lean 4
+  - formal verification
+  - Cayley graphs
